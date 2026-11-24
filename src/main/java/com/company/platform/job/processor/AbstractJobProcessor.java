@@ -31,7 +31,7 @@ public abstract class AbstractJobProcessor implements JobProcessor {
 
   // CAS tryMarkProcessing chạy đồng bộ trên thread gọi (nhanh, 1 câu UPDATE) rồi trả về ngay
   // — không đợi doExecute(). Phần việc thật (heartbeat/validate/doExecute/markDone-Failed)
-  // chạy trên jobExecutionExecutor, tách khỏi thread gọi (Kafka listener thread / fallback
+  // chạy trên jobExecutionExecutor, tách khỏi thread gọi (Postgres LISTEN thread / fallback
   // poller thread) để không block partition/poller khi job chạy lâu (mục 6.4).
   @Override
   public final void process(JobContext context) {

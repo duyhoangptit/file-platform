@@ -2,7 +2,7 @@
 
 Status: Approved for implementation
 Architecture style: Modular Monolith (candidate boundaries for future microservice split marked below)
-Techstack: Java Spring Boot, PostgreSQL, MinIO, Kafka/Redis (broker-agnostic)
+Techstack: Java Spring Boot, PostgreSQL, MinIO, Redis (rate limit). Job wake-up: PostgreSQL LISTEN/NOTIFY — không cần message broker (2026-11-24)
 
 ---
 
@@ -187,15 +187,15 @@ interface JobEventPublisher { void publish(JobMessage message); }
 interface JobEventConsumer  { void onMessage(JobMessage message, Acknowledgement ack); }
 ```
 
-- Adapter riêng: `KafkaJobEventPublisher`, `RedisJobEventPublisher` — chọn qua `messaging.provider=kafka|redis` (Spring Profile / `@ConditionalOnProperty`).
-- Business code (`export/`, `import/`) **không import package Kafka/Redis**, chỉ phụ thuộc interface.
-- **Message chỉ là "wake-up signal"**, KHÔNG phải nguồn tin cậy duy nhất — worker luôn re-check + CAS status trong DB. Điều này cho phép broker-agnostic thật sự (Redis Pub/Sub không persist, Kafka có persist — cả 2 đều hoạt động đúng nhờ DB là source of truth).
-- Vì Redis Pub/Sub có thể mất message → bắt buộc có **fallback poller** (scheduled task quét `jobs WHERE status='PENDING' AND created_at < now() - interval '30s'` để tự trigger lại). Đây cũng là lưới bảo hiểm chung cho cả Kafka nếu consumer có bug.
-- Idempotency: `idempotency_key` UNIQUE constraint ở DB (chặn tại API bằng `ON CONFLICT DO NOTHING`), dùng `jobId` làm Kafka message key (đảm bảo cùng partition/thứ tự) + CAS status là đủ, không cần bảng dedup riêng.
+- Adapter: `PostgresJobEventPublisher` (`SELECT pg_notify(channel, '<jobId>:<jobType>')`) + `PostgresJobEventListener` (`LISTEN` trên một connection JDBC riêng ngoài pool, tự kết nối lại) — chọn qua `messaging.provider=postgres` (mặc định) | `none` (`@ConditionalOnProperty`). **2026-11-24: bỏ Kafka** để project nền phụ thuộc tối thiểu: DB vốn là source of truth nên NOTIFY đủ làm wake-up signal; gọi trong transaction thì Postgres chỉ phát khi COMMIT (worker không bao giờ được đánh thức trước khi job nhìn thấy được).
+- Business code (`export/`, `import/`) **không import package của adapter**, chỉ phụ thuộc interface.
+- **Message chỉ là "wake-up signal"**, KHÔNG phải nguồn tin cậy duy nhất — worker luôn re-check + CAS status trong DB. NOTIFY không persist (phát lúc listener đang mất kết nối sẽ mất) — vẫn đúng nhờ DB là source of truth + fallback poller.
+- Vì NOTIFY có thể mất (listener mất kết nối) → bắt buộc có **fallback poller** (scheduled task quét `jobs WHERE status='PENDING' AND created_at < now() - interval '30s'` để tự trigger lại). Đây cũng là lưới bảo hiểm nếu consumer có bug.
+- Idempotency: `idempotency_key` UNIQUE constraint ở DB (chặn tại API bằng `ON CONFLICT DO NOTHING`), CAS status là đủ, không cần bảng dedup riêng.
 
 ### 6.3 Job Scheduling & Priority
 
-Priority KHÔNG xử lý ở tầng message broker (Kafka/Redis không có priority queue tốt). Thay vào đó:
+Priority KHÔNG xử lý ở tầng wake-up signal. Thay vào đó:
 
 ```sql
 SELECT * FROM jobs
@@ -213,7 +213,7 @@ Message trên queue chỉ để "đánh thức" consumer đi query DB — quyề
 |---|---|
 | DB connection pool export | HikariCP pool riêng, tách khỏi pool traffic chính |
 | Query lớn không tràn RAM | Keyset pagination (`WHERE id > lastId`), JDBC `fetchSize`, streaming trực tiếp vào MinIO |
-| Số job PROCESSING đồng thời/instance | Semaphore/executor pool riêng trong worker, hoặc Kafka consumer `concurrency` |
+| Số job PROCESSING đồng thời/instance | Semaphore/executor pool riêng trong worker (`app.job.execution.pool-size`) |
 | Số job PENDING/PROCESSING của 1 user | Check `COUNT(*) FROM jobs WHERE created_by=? AND status IN (PENDING,PROCESSING)` trước khi tạo job mới, từ chối nếu vượt ngưỡng config |
 | Rate limit tạo job | Redis Token Bucket/Sliding Window theo `user:{id}:job:create`, ngưỡng theo `job_type` |
 | File lớn | Chia part (CSV/zip nhiều file), MinIO multipart upload |

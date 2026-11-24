@@ -10,7 +10,7 @@ import org.springframework.context.annotation.Configuration;
 
 /**
  * Executor pool riêng cho phần thực thi job (doExecute), tách khỏi thread gọi
- * AbstractJobProcessor.process() (Kafka listener thread / fallback poller thread) — đúng mục 6.4
+ * AbstractJobProcessor.process() (Postgres LISTEN thread / fallback poller thread) — đúng mục 6.4
  * design doc: "Số job PROCESSING đồng thời/instance -> Semaphore/executor pool riêng trong worker".
  */
 @Configuration

@@ -25,24 +25,6 @@ spring:
     # Đủ lớn hơn app.job.execution.shutdown-timeout-seconds (mặc định 20s) để
     # JobDispatchShutdownCoordinator không bị Spring ngắt ngang giữa lúc awaitTermination().
     timeout-per-shutdown-phase: ${SPRING_LIFECYCLE_TIMEOUT_PER_SHUTDOWN_PHASE:25s}
-  kafka:
-    bootstrap-servers: ${APP_KAFKA_BOOTSTRAP_SERVERS:kafka:9092}
-    consumer:
-      group-id: ${spring.application.name}-job-worker
-      auto-offset-reset: earliest
-      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
-      properties:
-        spring.json.trusted.packages: com.company.platform.job.messaging
-        spring.json.value.default.type: com.company.platform.job.messaging.JobMessage
-        spring.json.use.type.headers: false
-    producer:
-      key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
-      properties:
-        spring.json.add.type.headers: false
-    listener:
-      ack-mode: manual
   data:
     redis:
       host: ${APP_REDIS_HOST:redis}
@@ -89,8 +71,9 @@ app:
     write-timeout-millis: ${APP_MINIO_WRITE_TIMEOUT_MILLIS:10000}
     read-timeout-millis: ${APP_MINIO_READ_TIMEOUT_MILLIS:10000}
   job:
-    kafka:
-      topic: ${APP_JOB_KAFKA_TOPIC:job-events}
+    notify:
+      # Kênh PostgreSQL LISTEN/NOTIFY đánh thức worker khi có job mới (thay Kafka: không cần broker riêng)
+      channel: ${APP_JOB_NOTIFY_CHANNEL:file_job_events}
     # Ngưỡng đặt trong mục 12 design doc là "chưa quyết định — để config, không hardcode";
     # 2 JobType hiện tại cũng chỉ là placeholder (chưa có processor thật) nên số liệu dưới
     # đây chỉ là giá trị mặc định tạm, chỉnh qua config khi có nghiệp vụ thật.
@@ -102,7 +85,7 @@ app:
       # shutdownNow() ép dừng.
       shutdown-timeout-seconds: ${APP_JOB_EXECUTION_SHUTDOWN_TIMEOUT_SECONDS:20}
     # Lưới an toàn mục 6.2: quét PENDING job già hơn interval này để tự trigger dispatch,
-    # phòng trường hợp message (Kafka/Redis) bị mất.
+    # phòng trường hợp wake-up signal (Postgres NOTIFY) bị mất.
     fallback-poller:
       interval: ${APP_JOB_FALLBACK_POLLER_INTERVAL:30s}
     rate-limit:
@@ -134,7 +117,6 @@ app:
     # soft-delete metadata (mục 8.1 design doc).
     multipart-upload-timeout: ${APP_CLEANUP_MULTIPART_UPLOAD_TIMEOUT:2h}
 
-# messaging.provider chọn adapter Kafka/Redis cho JobEventPublisher/Consumer (mục 6.2
-# design doc). Cố tình KHÔNG set ở đây (tắt mặc định) để không ảnh hưởng các test/context
-# full Spring context không cần Kafka — bật thật ở application-dev.yml hoặc qua env
-# MESSAGING_PROVIDER khi deploy.
+# messaging.provider chọn adapter cho JobEventPublisher/Consumer (mục 6.2 design doc).
+# Mặc định postgres (LISTEN/NOTIFY trên chính DB của service, không cần broker); "none" = chỉ dùng
+# JobFallbackPoller. Message chỉ là wake-up signal, DB luôn là source of truth.

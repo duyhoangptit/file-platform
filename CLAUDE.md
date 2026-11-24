@@ -11,8 +11,8 @@ Modular monolith (Spring Boot) quản lý upload/download file và xử lý job 
   (`WHERE status = '...'` + check `rowsAffected == 1`), không đọc-rồi-ghi.
 - Mọi job phải implement qua `AbstractJobProcessor` (Template Method) — không tự
   viết flow heartbeat/status/error-handling riêng trong business processor.
-- Business code trong `export/`, `import/` KHÔNG được import package của
-  Kafka/Redis trực tiếp — chỉ phụ thuộc `JobEventPublisher` / `JobEventConsumer`.
+- Business code trong `export/`, `import/` KHÔNG được import package adapter
+  messaging (Postgres LISTEN/NOTIFY) trực tiếp — chỉ phụ thuộc `JobEventPublisher` / `JobEventConsumer`.
 - File object key luôn là UUID, KHÔNG dùng tên file gốc làm object key trên MinIO.
 - Presigned download URL chỉ sinh khi `file_assets.storage_status = 'CLEAN'`.
 - Query dữ liệu lớn dùng keyset pagination (`WHERE id > :lastId ORDER BY id`),
@@ -78,8 +78,7 @@ src/main/java/com/company/platform/
 │   ├── processor/              # JobProcessor, AbstractJobProcessor, JobProcessorFactory
 │   ├── scheduler/               # JobScheduler (SELECT ... FOR UPDATE SKIP LOCKED)
 │   ├── messaging/                # JobEventPublisher/Consumer (interface)
-│   │   ├── kafka/                   # KafkaJobEventPublisher/Consumer (adapter)
-│   │   └── redis/                    # RedisJobEventPublisher/Consumer (adapter)
+│   │   └── postgres/                # PostgresJobEventPublisher/Listener (LISTEN/NOTIFY, adapter)
 │   └── internal/
 │
 ├── export/
@@ -106,13 +105,13 @@ src/main/resources/
 └── application.yml
 
 src/test/java/...             # Mirror cấu trúc main, dùng Testcontainers cho
-                               # Postgres/MinIO/Kafka trong integration test
+                               # Postgres/MinIO trong integration test
 ```
 
 ## Tech stack & version
 
 - Java 21 (JDK 21), Spring Boot 4.1.
-- PostgreSQL, MinIO, Kafka, Redis.
+- PostgreSQL (kể cả job wake-up qua LISTEN/NOTIFY), MinIO, Redis. Không dùng Kafka.
 - Build tool: Maven.
 - Dockerfile và Docker Compose đã có sẵn trong repo — KHÔNG tự tạo mới, dùng file
   hiện có khi cần chạy hạ tầng local:

@@ -133,7 +133,7 @@ class AbstractJobProcessorFailureIT {
 
     FailingJobProcessor(JobStatusService jobStatusService, TaskScheduler heartbeatScheduler) {
       // Runnable::run -- test này verify CAS/heartbeat/error-handling ngay sau process(),
-      // không phải cơ chế executor riêng (đã có JobDispatchKafkaConcurrencyIT lo việc đó).
+      // không phải cơ chế executor riêng (đã có JobDispatchNotifyConcurrencyIT lo việc đó).
       super(jobStatusService, heartbeatScheduler, Runnable::run);
     }
 

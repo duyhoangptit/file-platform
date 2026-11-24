@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 /**
  * Broker-agnostic wake-up handler (mục 6.2/6.3 design doc): message chỉ báo "có việc để làm", không
  * nhất thiết đúng jobId trong message được xử lý — JobScheduler tự chọn job ưu tiên cao nhất trong
- * DB. Không import package Kafka/Redis nên hoạt động y hệt khi thêm adapter mới.
+ * DB. Không import package của adapter (Postgres NOTIFY) nên hoạt động y hệt khi thêm adapter mới.
  */
 @Component
 public class JobDispatchConsumer implements JobEventConsumer {

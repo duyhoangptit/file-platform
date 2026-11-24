@@ -12,9 +12,9 @@ import org.springframework.scheduling.config.ScheduledTaskRegistrar;
 import org.springframework.stereotype.Component;
 
 /**
- * Lưới an toàn chung cho Kafka lẫn Redis (mục 6.2 design doc): quét PENDING job đã "già" hơn
- * interval cấu hình, tự trigger JobScheduler xử lý — phòng trường hợp message bị mất (đặc biệt
- * Redis Pub/Sub không persist).
+ * Lưới an toàn cho wake-up signal (Postgres NOTIFY, mục 6.2 design doc): quét PENDING job đã "già"
+ * hơn interval cấu hình, tự trigger JobScheduler xử lý — phòng trường hợp message bị mất (VD
+ * listener đang mất kết nối DB lúc NOTIFY phát).
  *
  * <p>Dùng SchedulingConfigurer thay vì @Scheduled(fixedDelayString=...) vì attribute dạng string
  * của @Scheduled chỉ hiểu millis thuần hoặc ISO-8601 nghiêm ngặt (PT30S), không hiểu cú pháp

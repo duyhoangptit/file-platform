@@ -42,7 +42,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 /**
  * End-to-end thật: POST /exports/users tạo job (PENDING) -> trigger JobScheduler thủ công (thay vì
- * đợi Kafka/fallback poller, đã có IT riêng cho 2 đường đó) -> job thật sự chạy qua
+ * đợi Postgres NOTIFY/fallback poller, đã có IT riêng cho 2 đường đó) -> job thật sự chạy qua
  * ExportUserCsvProcessor trên 1 thread nền trong khi test poll trạng thái từ thread chính, quan sát
  * PROCESSING trước khi tới DONE -> verify file CSV thật nằm trên MinIO (đọc lại qua
  * MinioStorageService, không mock) -> verify jobs.result_location trỏ đúng object_key đó -> verify
@@ -70,6 +70,8 @@ class ExportUserCsvEndToEndIT {
 
   @DynamicPropertySource
   static void properties(DynamicPropertyRegistry registry) {
+    // test tự gọi pollAndDispatch(): không để NOTIFY listener giành job trước
+    registry.add("messaging.provider", () -> "none");
     registry.add("app.minio.endpoint", minio::getS3URL);
     registry.add("app.minio.access-key", minio::getUserName);
     registry.add("app.minio.secret-key", minio::getPassword);

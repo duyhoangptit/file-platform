@@ -44,6 +44,8 @@ class JobSubmissionServiceIT {
 
   @DynamicPropertySource
   static void overrideLimitsForTest(DynamicPropertyRegistry registry) {
+    // test tự cung cấp fakeJobEventPublisher để kiểm message được publish
+    registry.add("messaging.provider", () -> "none");
     // Ngưỡng nhỏ để dễ trigger vượt giới hạn trong test mà không cần seed nhiều dữ liệu.
     registry.add("app.job.max-active-per-user", () -> 2);
     registry.add("app.job.rate-limit.EXPORT_USER_CSV.capacity", () -> 1);

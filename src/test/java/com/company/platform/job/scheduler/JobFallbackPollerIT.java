@@ -31,9 +31,9 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 /**
  * Chứng minh riêng fallback poller (mục 6.2) tự đưa job PENDING tới DONE khi KHÔNG có message nào
- * được publish. Cố tình KHÔNG dùng KafkaContainer và để messaging.provider unset — nhờ vậy
- * KafkaJobEventConsumer (@ConditionalOnProperty) không load trong context này, chứng minh bằng cấu
- * trúc (không có hạ tầng Kafka nào tồn tại) thay vì chỉ dựa vào canh thời gian.
+ * được publish. Đặt messaging.provider=none — nhờ vậy không có publisher/listener NOTIFY nào
+ * (@ConditionalOnProperty) trong context này, chứng minh bằng cấu trúc rằng chỉ poller dispatch,
+ * thay vì chỉ dựa vào canh thời gian.
  */
 @SpringBootTest(webEnvironment = WebEnvironment.NONE)
 @Testcontainers
@@ -44,6 +44,7 @@ class JobFallbackPollerIT {
 
   @DynamicPropertySource
   static void properties(DynamicPropertyRegistry registry) {
+    registry.add("messaging.provider", () -> "none");
     registry.add("app.job.fallback-poller.interval", () -> "1s");
   }
 

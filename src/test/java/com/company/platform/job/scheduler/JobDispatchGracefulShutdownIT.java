@@ -8,7 +8,8 @@ import com.company.platform.job.domain.JobRepository;
 import com.company.platform.job.domain.JobStatus;
 import com.company.platform.job.domain.JobType;
 import com.company.platform.job.messaging.JobMessage;
-import com.company.platform.job.messaging.kafka.KafkaJobEventPublisher;
+import com.company.platform.job.messaging.postgres.PostgresJobEventListener;
+import com.company.platform.job.messaging.postgres.PostgresJobEventPublisher;
 import com.company.platform.job.processor.AbstractJobProcessor;
 import com.company.platform.job.processor.JobContext;
 import com.company.platform.job.processor.JobResult;
@@ -25,7 +26,6 @@ import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
-import org.springframework.kafka.config.KafkaListenerEndpointRegistry;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -33,7 +33,6 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.kafka.KafkaContainer;
 
 /**
  * Chứng minh graceful shutdown thật: N job đang PROCESSING (chạy thật trên jobExecutionExecutor,
@@ -46,39 +45,35 @@ import org.testcontainers.kafka.KafkaContainer;
  */
 @SpringBootTest(webEnvironment = WebEnvironment.NONE)
 @Testcontainers
-// coordinator.stop() thật sự shutdown() executor + dừng Kafka listener của context này -- không
+// coordinator.stop() thật sự shutdown() executor + dừng Postgres LISTEN của context này -- không
 // để Spring test context cache tái sử dụng context đã "chết" một phần cho test khác.
 @DirtiesContext
 class JobDispatchGracefulShutdownIT {
 
-  private static final String TOPIC = "job-graceful-shutdown-it";
-  private static final String GROUP_ID = "job-graceful-shutdown-it-group";
   private static final Duration DO_EXECUTE_DURATION = Duration.ofSeconds(3);
 
   @Container @ServiceConnection
   static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:17-alpine");
 
-  @Container static KafkaContainer kafka = new KafkaContainer("apache/kafka:4.3.0");
-
   @DynamicPropertySource
   static void properties(DynamicPropertyRegistry registry) {
-    registry.add("spring.kafka.bootstrap-servers", kafka::getBootstrapServers);
-    registry.add("messaging.provider", () -> "kafka");
-    registry.add("app.job.kafka.topic", () -> TOPIC);
-    registry.add("spring.kafka.consumer.group-id", () -> GROUP_ID);
+    registry.add("messaging.provider", () -> "postgres");
     registry.add("app.job.fallback-poller.interval", () -> "5m");
     registry.add("app.job.execution.pool-size", () -> 4);
     registry.add("app.job.execution.shutdown-timeout-seconds", () -> 10);
   }
 
   @Autowired private JobDispatchShutdownCoordinator coordinator;
-  @Autowired private KafkaListenerEndpointRegistry kafkaListenerEndpointRegistry;
-  @Autowired private KafkaJobEventPublisher jobEventPublisher;
+  @Autowired private PostgresJobEventListener wakeupListener;
+  @Autowired private PostgresJobEventPublisher jobEventPublisher;
   @Autowired private JobRepository jobRepository;
+  @Autowired private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
 
   @BeforeEach
   void cleanJobsTable() {
     jobRepository.deleteAll();
+    com.company.platform.job.messaging.postgres.PgNotifyTestSupport.awaitListening(
+        jdbcTemplate, "file_job_events");
   }
 
   @Test
@@ -145,12 +140,12 @@ class JobDispatchGracefulShutdownIT {
   private void pollUntilListenerStopped(Duration window) throws InterruptedException {
     long deadline = System.currentTimeMillis() + window.toMillis();
     while (System.currentTimeMillis() < deadline) {
-      if (!kafkaListenerEndpointRegistry.isRunning()) {
+      if (!wakeupListener.isRunning()) {
         return;
       }
       Thread.sleep(20);
     }
-    throw new AssertionError("Kafka listener registry không dừng trong " + window);
+    throw new AssertionError("Postgres LISTEN không dừng trong " + window);
   }
 
   @TestConfiguration

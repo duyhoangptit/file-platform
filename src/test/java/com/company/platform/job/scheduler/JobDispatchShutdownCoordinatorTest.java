@@ -8,6 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.company.platform.job.messaging.postgres.PostgresJobEventListener;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
@@ -15,34 +16,32 @@ import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.kafka.config.KafkaListenerEndpointRegistry;
 
 class JobDispatchShutdownCoordinatorTest {
 
   private final JobFallbackPoller jobFallbackPoller = mock(JobFallbackPoller.class);
   private final ExecutorService jobExecutionExecutor = mock(ExecutorService.class);
-  private final KafkaListenerEndpointRegistry kafkaRegistry =
-      mock(KafkaListenerEndpointRegistry.class);
+  private final PostgresJobEventListener wakeupListener = mock(PostgresJobEventListener.class);
 
   @SuppressWarnings("unchecked")
-  private final ObjectProvider<KafkaListenerEndpointRegistry> kafkaRegistryProvider =
+  private final ObjectProvider<PostgresJobEventListener> wakeupListenerProvider =
       mock(ObjectProvider.class);
 
   private final JobDispatchShutdownCoordinator coordinator =
       new JobDispatchShutdownCoordinator(
-          kafkaRegistryProvider, jobFallbackPoller, jobExecutionExecutor, 20L);
+          wakeupListenerProvider, jobFallbackPoller, jobExecutionExecutor, 20L);
 
   @Test
-  void should_pauseFallbackPollerThenStopKafkaThenDrainExecutor_inOrder_when_stopping()
+  void should_pauseFallbackPollerThenStopListenerThenDrainExecutor_inOrder_when_stopping()
       throws Exception {
     stubIfAvailableToInvokeConsumer();
     when(jobExecutionExecutor.awaitTermination(20L, TimeUnit.SECONDS)).thenReturn(true);
 
     coordinator.stop();
 
-    InOrder inOrder = Mockito.inOrder(jobFallbackPoller, kafkaRegistry, jobExecutionExecutor);
+    InOrder inOrder = Mockito.inOrder(jobFallbackPoller, wakeupListener, jobExecutionExecutor);
     inOrder.verify(jobFallbackPoller).pause();
-    inOrder.verify(kafkaRegistry).stop();
+    inOrder.verify(wakeupListener).stop();
     inOrder.verify(jobExecutionExecutor).shutdown();
     inOrder.verify(jobExecutionExecutor).awaitTermination(20L, TimeUnit.SECONDS);
   }
@@ -102,11 +101,11 @@ class JobDispatchShutdownCoordinatorTest {
   private void stubIfAvailableToInvokeConsumer() {
     Mockito.doAnswer(
             invocation -> {
-              Consumer<KafkaListenerEndpointRegistry> consumer = invocation.getArgument(0);
-              consumer.accept(kafkaRegistry);
+              Consumer<PostgresJobEventListener> consumer = invocation.getArgument(0);
+              consumer.accept(wakeupListener);
               return null;
             })
-        .when(kafkaRegistryProvider)
+        .when(wakeupListenerProvider)
         .ifAvailable(any(Consumer.class));
   }
 }

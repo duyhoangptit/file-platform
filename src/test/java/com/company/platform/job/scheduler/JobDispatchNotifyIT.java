@@ -8,7 +8,7 @@ import com.company.platform.job.domain.JobRepository;
 import com.company.platform.job.domain.JobStatus;
 import com.company.platform.job.domain.JobType;
 import com.company.platform.job.messaging.JobMessage;
-import com.company.platform.job.messaging.kafka.KafkaJobEventPublisher;
+import com.company.platform.job.messaging.postgres.PostgresJobEventPublisher;
 import com.company.platform.job.processor.AbstractJobProcessor;
 import com.company.platform.job.processor.JobContext;
 import com.company.platform.job.processor.JobResult;
@@ -30,46 +30,40 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.kafka.KafkaContainer;
 
 /**
- * Chứng minh riêng đường Kafka (JobDispatchConsumer) đủ để đưa job PENDING tới DONE — không cần đợi
- * fallback poller. Đặt fallback-poller.interval rất dài để poller không thể là nguyên nhân job hoàn
- * thành trong khoảng thời gian assert của test.
+ * Chứng minh riêng đường Postgres NOTIFY (JobDispatchConsumer) đủ để đưa job PENDING tới DONE —
+ * không cần đợi fallback poller. Đặt fallback-poller.interval rất dài để poller không thể là nguyên
+ * nhân job hoàn thành trong khoảng thời gian assert của test.
  */
 @SpringBootTest(webEnvironment = WebEnvironment.NONE)
 @Testcontainers
-class JobDispatchKafkaIT {
-
-  private static final String TOPIC = "job-dispatch-it";
-  private static final String GROUP_ID = "job-dispatch-it-group";
+class JobDispatchNotifyIT {
 
   @Container @ServiceConnection
   static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:17-alpine");
 
-  @Container static KafkaContainer kafka = new KafkaContainer("apache/kafka:4.3.0");
-
   @DynamicPropertySource
   static void properties(DynamicPropertyRegistry registry) {
-    registry.add("spring.kafka.bootstrap-servers", kafka::getBootstrapServers);
-    registry.add("messaging.provider", () -> "kafka");
-    registry.add("app.job.kafka.topic", () -> TOPIC);
-    registry.add("spring.kafka.consumer.group-id", () -> GROUP_ID);
+    registry.add("messaging.provider", () -> "postgres");
     // Đủ dài để trong cửa sổ assert (~10s) của test, fallback poller không thể là bên đưa job
-    // này tới DONE — chỉ có đường Kafka (JobDispatchConsumer) mới kịp.
+    // này tới DONE — chỉ có đường Postgres NOTIFY (JobDispatchConsumer) mới kịp.
     registry.add("app.job.fallback-poller.interval", () -> "5m");
   }
 
-  @Autowired private KafkaJobEventPublisher jobEventPublisher;
+  @Autowired private PostgresJobEventPublisher jobEventPublisher;
   @Autowired private JobRepository jobRepository;
+  @Autowired private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
 
   @BeforeEach
   void cleanJobsTable() {
     jobRepository.deleteAll();
+    com.company.platform.job.messaging.postgres.PgNotifyTestSupport.awaitListening(
+        jdbcTemplate, "file_job_events");
   }
 
   @Test
-  void should_driveJobToDone_when_kafkaMessagePublished() throws InterruptedException {
+  void should_driveJobToDone_when_notifyPublished() throws InterruptedException {
     UUID jobId = UUID.randomUUID();
     jobRepository.save(
         new Job(
@@ -100,8 +94,8 @@ class JobDispatchKafkaIT {
     @Bean
     AbstractJobProcessor fakeExportUserCsvProcessor(
         JobStatusService jobStatusService, TaskScheduler heartbeatScheduler) {
-      // Runnable::run -- test này verify dispatch qua Kafka tới DONE, không phải cơ chế
-      // executor riêng (đã có JobDispatchKafkaConcurrencyIT lo việc đó).
+      // Runnable::run -- test này verify dispatch qua Postgres NOTIFY tới DONE, không phải cơ chế
+      // executor riêng (đã có JobDispatchPostgres NOTIFYConcurrencyIT lo việc đó).
       return new AbstractJobProcessor(jobStatusService, heartbeatScheduler, Runnable::run) {
         @Override
         public JobType supports() {
