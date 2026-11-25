@@ -75,3 +75,8 @@ logs/
 
 ### Superpowers ###
 .worktrees/
+
+# --- merged from main (GitHub template) ---
+/.idea/compiler.xml
+/.idea/misc.xml
+/.idea/vcs.xml
