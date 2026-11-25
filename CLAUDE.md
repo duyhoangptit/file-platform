@@ -49,7 +49,8 @@ Modular monolith (Spring Boot) quản lý upload/download file và xử lý job 
 - Log: `src/main/resources/logback-spring.xml` theo chuẩn `devops/standards` — profile `container` (Dockerfile
   bật bằng `SPRING_PROFILES_INCLUDE=container`) = JSON logstash qua `StructuredLogEncoder` của Spring Boot
   (không dùng logstash-logback-encoder) cho Alloy → Loki; không có `container` (IDE, test) = text.
-- CI/CD: `.github/workflows/ci.yml` (verify) → `deploy.yml` (GHCR → SSH VPS → `deploy/prod/deploy.sh`);
+- CI/CD: `.github/workflows/ci.yml` (verify, nhánh mặc định + PR) ; push/merge vào `sit` → `deploy.yml` (gọi lại ci →
+  GHCR → SSH VPS → `deploy/prod/deploy.sh`);
   deploy local chỉ service này: `deploy/local/redeploy.sh`. Hướng dẫn: `deploy/prod/README.md`.
 - Cột thời gian là `TIMESTAMP` và Hibernate ghi theo **UTC** (`hibernate.jdbc.time_zone: UTC`); query
   JDBC thuần phải bind/đọc qua `UtcTimes`, KHÔNG dùng `java.sql.Timestamp`.

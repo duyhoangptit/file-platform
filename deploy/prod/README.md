@@ -5,7 +5,7 @@ Theo chuẩn `devops/standards/README.md`.
 ## Luồng CI/CD
 
 ```
-push main ──► ci (mvn verify -Pintegration-test)
+push / merge PR vào sit ──► ci (mvn verify -Pintegration-test)
                  │ success
                  ▼
              deploy: build image ──► push GHCR ──► SSH vào VPS ──► deploy.sh <git-sha>
@@ -18,6 +18,8 @@ push main ──► ci (mvn verify -Pintegration-test)
 - Log: JSON ra stdout (profile `container` bật sẵn trong image) → Alloy → Loki, label `service="backend"`,
   `project="file"`.
 - Rollback thủ công: Actions → **deploy** → *Run workflow* → `tag` = SHA cũ (không build lại).
+
+- **Nhánh `sit`:** chỉ push / merge vào `sit` mới deploy. `deploy.yml` chạy lại `ci.yml` (workflow_call) làm gate rồi mới build + deploy; `ci.yml` vẫn chạy cho nhánh mặc định và mọi PR (không deploy).
 
 ## 1. Chuẩn bị VPS (một lần)
 
