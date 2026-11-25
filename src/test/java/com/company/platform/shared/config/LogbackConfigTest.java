@@ -13,8 +13,9 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.mock.env.MockEnvironment;
 
 /**
- * logback-spring.xml: profile local/dev → text; còn lại (container) → JSON logstash có field {@code
- * level} để Alloy gắn label khi đẩy lên Loki. Không dùng logstash-logback-encoder.
+ * logback-spring.xml (chuẩn devops/standards): profile container → JSON logstash có field {@code
+ * level} để Alloy gắn label khi đẩy lên Loki; không có container → text. Không dùng
+ * logstash-logback-encoder.
  */
 @ExtendWith(OutputCaptureExtension.class)
 class LogbackConfigTest {
@@ -38,8 +39,8 @@ class LogbackConfigTest {
   }
 
   @Test
-  void should_logLogstashJsonWithLevel_when_noLocalProfile(CapturedOutput output) {
-    initWithProfiles();
+  void should_logLogstashJsonWithLevel_when_containerProfile(CapturedOutput output) {
+    initWithProfiles("container");
     LoggerFactory.getLogger("com.company.platform.Probe").info("json-probe");
 
     String line =
@@ -78,8 +79,39 @@ class LogbackConfigTest {
   }
 
   @Test
-  void should_hideInfoFromNoisyLibraries_when_logging(CapturedOutput output) {
+  void should_logJson_when_localProfileRunsInContainer(CapturedOutput output) {
+    initWithProfiles("local", "container");
+    LoggerFactory.getLogger("com.company.platform.Probe").info("container-probe");
+
+    assertThat(
+            output
+                .getOut()
+                .lines()
+                .filter(l -> l.contains("container-probe"))
+                .findFirst()
+                .orElseThrow())
+        .startsWith("{")
+        .contains("\"level\":\"INFO\"");
+  }
+
+  @Test
+  void should_logPlainText_when_noProfile(CapturedOutput output) {
     initWithProfiles();
+    LoggerFactory.getLogger("com.company.platform.Probe").info("plain-probe");
+
+    assertThat(
+            output
+                .getOut()
+                .lines()
+                .filter(l -> l.contains("plain-probe"))
+                .findFirst()
+                .orElseThrow())
+        .doesNotStartWith("{");
+  }
+
+  @Test
+  void should_hideInfoFromNoisyLibraries_when_logging(CapturedOutput output) {
+    initWithProfiles("container");
     LoggerFactory.getLogger("org.apache.kafka.clients.Probe").info("kafka-info-probe");
     LoggerFactory.getLogger("software.amazon.awssdk.Probe").info("aws-info-probe");
     LoggerFactory.getLogger("org.apache.kafka.clients.Probe").warn("kafka-warn-probe");

@@ -1,37 +1,28 @@
-# ─── Stage 1: Build ───────────────────────────────────────────────────────────
-FROM maven:3.9-eclipse-temurin-21-alpine AS builder
+# syntax=docker/dockerfile:1.7
+# VinSpeed standard (devops/standards/README.md). Build context = repo root:
+#   docker build -t file-platform .
+FROM maven:3.9-eclipse-temurin-21 AS build
+WORKDIR /src
+COPY pom.xml ./
+RUN --mount=type=cache,target=/root/.m2 mvn -B -q dependency:go-offline || true
+COPY src/ src/
+# Test/format chạy trong CI; build image chỉ đóng gói (bỏ qua cả Liquibase lúc build Maven).
+RUN --mount=type=cache,target=/root/.m2 \
+    mvn -B -q package -DskipTests -DskipITs -Dspotless.check.skip=true -Dliquibase.skip=true \
+ && java -Djarmode=tools -jar target/file-platform-*.jar extract --layers --launcher --destination /extracted
+
+FROM eclipse-temurin:21-jre-alpine
+RUN addgroup -S app && adduser -S -G app -h /app app
 WORKDIR /app
-
-# Cache Maven dependencies trước khi copy source
-COPY pom.xml .
-RUN mvn dependency:go-offline -B -q
-
-# Copy source và build (bỏ qua tests và Maven-time Liquibase migration)
-COPY src ./src
-RUN mvn package -DskipTests -Dliquibase.skip=true -B -q
-
-# ─── Stage 2: Runtime ─────────────────────────────────────────────────────────
-FROM eclipse-temurin:21-jre-alpine AS runtime
-WORKDIR /app
-
-# Tạo non-root user để tăng bảo mật
-RUN addgroup -S appgroup && adduser -S appuser -G appgroup
-
-# Tạo thư mục logs
-RUN mkdir -p logs && chown -R appuser:appgroup logs
-
-# Copy jar từ stage build
-COPY --from=builder --chown=appuser:appgroup /app/target/*.jar app.jar
-
-USER appuser
-
-EXPOSE 8081
-
-# Format log do src/main/resources/logback-spring.xml quyết định theo profile: không có profile
-# local/dev (như trong container) = JSON logstash ra stdout (field level) cho Alloy -> Loki.
-
-ENTRYPOINT ["java", \
-  "-XX:+UseContainerSupport", \
-  "-XX:MaxRAMPercentage=75.0", \
-  "-Djava.security.egd=file:/dev/./urandom", \
-  "-jar", "app.jar"]
+COPY --from=build /extracted/dependencies/ ./
+COPY --from=build /extracted/spring-boot-loader/ ./
+COPY --from=build /extracted/snapshot-dependencies/ ./
+COPY --from=build /extracted/application/ ./
+USER app
+EXPOSE 8080
+# container: logback-spring.xml log JSON ra stdout (Alloy -> Loki)
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError" \
+    SPRING_PROFILES_INCLUDE=container
+HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=5 \
+  CMD wget -qO- http://127.0.0.1:8080/actuator/health/readiness >/dev/null || exit 1
+ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]
