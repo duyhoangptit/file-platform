@@ -53,6 +53,7 @@ public class FileAdminController {
       description =
           "Quyền file.asset.view. Chỉ tính file chưa soft-delete. from/to mặc định 30 ngày, tối"
               + " đa 92 ngày.")
+  @ApiResponse(responseCode = "200", description = "OK")
   @ApiResponse(responseCode = "400", description = "Khoảng thời gian không hợp lệ")
   @GetMapping("/stats")
   public FileStatsResponse stats(
@@ -86,6 +87,7 @@ public class FileAdminController {
           "Quyền file.asset.view. Mỗi dòng file_assets là 1 lần upload/sinh file, mới nhất trước."
               + " Phân trang keyset: truyền lại nextCursor. from/to mặc định 30 ngày gần nhất, tối"
               + " đa 92 ngày. mimeType kết thúc bằng '/' = lọc prefix (VD image/).")
+  @ApiResponse(responseCode = "200", description = "OK")
   @ApiResponse(responseCode = "400", description = "cursor/khoảng thời gian/tham số không hợp lệ")
   @GetMapping
   public FileAdminPageResponse search(
@@ -131,6 +133,7 @@ public class FileAdminController {
   @Operation(
       summary = "Chi tiết file",
       description = "Quyền file.asset.view. Thấy cả file đã soft-delete.")
+  @ApiResponse(responseCode = "200", description = "OK")
   @ApiResponse(responseCode = "404", description = "Không có file")
   @GetMapping("/{id}")
   public FileAdminDetailResponse get(@PathVariable UUID id) {

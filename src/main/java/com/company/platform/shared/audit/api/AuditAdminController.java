@@ -48,6 +48,7 @@ public class AuditAdminController {
               + " quả export (link tải nhúng trong GET /exports/{id} — export có audit trail riêng)."
               + " Dữ liệu trước khi triển khai tính năng này chỉ có READ, xem"
               + " /api/admin/files/{id}/history. from/to mặc định 30 ngày, tối đa 92 ngày.")
+  @ApiResponse(responseCode = "200", description = "OK")
   @ApiResponse(responseCode = "400", description = "cursor/khoảng thời gian/tham số không hợp lệ")
   @GetMapping("/file-downloads")
   public AuditPageResponse<FileDownloadHistoryItemResponse> downloads(

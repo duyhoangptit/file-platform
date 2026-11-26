@@ -53,6 +53,7 @@ public class FileConfigAdminController {
       description =
           "Quyền file.config.manage. Gửi kèm version đang thấy; version lệch → 409. Chỉ là cấu"
               + " hình: chưa có engine scan thật (engineIntegrated=false).")
+  @ApiResponse(responseCode = "200", description = "OK")
   @ApiResponse(responseCode = "409", description = "version đã cũ — tải lại rồi thử lại")
   @PutMapping("/virus-scan")
   public VirusScanResponse updateVirusScan(
@@ -90,6 +91,7 @@ public class FileConfigAdminController {
                           "{\"version\":0,\"requireVirusScan\":true,"
                               + "\"allowedMimeTypes\":[\"image/png\",\"image/jpeg\"],"
                               + "\"maxSizeBytes\":5242880}")))
+  @ApiResponse(responseCode = "200", description = "OK")
   @ApiResponse(responseCode = "400", description = "Body không hợp lệ")
   @ApiResponse(responseCode = "404", description = "Không có category")
   @ApiResponse(responseCode = "409", description = "version đã cũ")
