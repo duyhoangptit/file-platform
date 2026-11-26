@@ -8,6 +8,7 @@ import com.company.platform.shared.pagination.KeysetCursor;
 import com.company.platform.shared.pagination.UtcTimes;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -80,6 +81,37 @@ public class FileAssetAdminQueryRepository {
     MapSqlParameterSource p = rangeParams(c);
     appendFilters(sql, p, c);
     sql.append(" GROUP BY ").append(column).append(" ORDER BY files DESC, k ASC");
+    return jdbc.query(
+        sql.toString(),
+        p,
+        (rs, i) ->
+            new FileStats.Bucket(rs.getString("k"), rs.getLong("files"), rs.getLong("bytes")));
+  }
+
+  /**
+   * Dung lượng đang lưu: chưa soft-delete và chưa hết hạn tại {@code now}. {@code column} chỉ nhận
+   * category_code / storage_status; sắp theo bytes giảm dần rồi theo key.
+   */
+  public List<FileStats.Bucket> storageGroupBy(
+      String categoryCode, String column, boolean excludeUploading, Instant now) {
+    if (!List.of("category_code", "storage_status").contains(column)) {
+      throw new IllegalArgumentException("Không hỗ trợ group by " + column);
+    }
+    StringBuilder sql =
+        new StringBuilder("SELECT ")
+            .append(column)
+            .append(" AS k, count(*) AS files, coalesce(sum(size_bytes), 0) AS bytes")
+            .append(" FROM file_assets WHERE deleted_at IS NULL")
+            .append(" AND (expires_at IS NULL OR expires_at > :now)");
+    MapSqlParameterSource p = new MapSqlParameterSource("now", UtcTimes.toDb(now));
+    if (excludeUploading) {
+      sql.append(" AND storage_status <> 'UPLOADING'");
+    }
+    if (categoryCode != null) {
+      sql.append(" AND category_code = :categoryCode");
+      p.addValue("categoryCode", categoryCode);
+    }
+    sql.append(" GROUP BY ").append(column).append(" ORDER BY bytes DESC, k ASC");
     return jdbc.query(
         sql.toString(),
         p,
