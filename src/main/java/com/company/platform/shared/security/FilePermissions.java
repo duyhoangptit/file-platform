@@ -4,7 +4,7 @@ import java.util.List;
 
 /**
  * Permission code của identity application {@code file} (seed {@code
- * V202611241100__identity_seed_file_app.sql} bên vsp-identity-service), đọc từ claim {@code perms}
+ * V202611251000__identity_seed_file_app.sql} bên vsp-identity-service), đọc từ claim {@code perms}
  * của JWT. Chỉ áp cho {@code /api/admin/**}.
  */
 public final class FilePermissions {
