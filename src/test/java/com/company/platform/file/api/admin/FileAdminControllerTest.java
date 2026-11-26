@@ -19,6 +19,7 @@ import com.company.platform.file.application.admin.FileSearchCriteria;
 import com.company.platform.file.application.admin.FileSource;
 import com.company.platform.file.application.admin.FileStats;
 import com.company.platform.file.application.admin.FileStatsService;
+import com.company.platform.file.application.admin.FileStorageUsage;
 import com.company.platform.file.domain.FileAssetNotFoundException;
 import com.company.platform.file.domain.FileCategory;
 import com.company.platform.file.domain.ScanStatus;
@@ -174,6 +175,51 @@ class FileAdminControllerTest {
     verify(statsService).stats(range.capture(), eq("CAT"));
     assertThat(range.getValue().from()).isEqualTo(Instant.parse("2026-11-01T00:00:00Z"));
     verify(queryService, never()).get(any());
+  }
+
+  @Test
+  void should_returnStorage_when_gettingStoragePath() throws Exception {
+    when(statsService.storage("CAT"))
+        .thenReturn(
+            new FileStorageUsage(
+                2,
+                120,
+                List.of(new FileStats.Bucket("CAT", 2, 120)),
+                List.of(new FileStats.Bucket("CLEAN", 2, 120)),
+                Instant.parse("2026-11-25T08:00:00Z")));
+
+    mockMvc
+        .perform(get("/api/admin/files/storage").param("categoryCode", "CAT").with(viewer()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.totalFiles").value(2))
+        .andExpect(jsonPath("$.totalBytes").value(120))
+        .andExpect(jsonPath("$.byCategory[0].key").value("CAT"))
+        .andExpect(jsonPath("$.byStorageStatus[0].key").value("CLEAN"))
+        .andExpect(jsonPath("$.computedAt").value("2026-11-25T08:00:00Z"));
+  }
+
+  @Test
+  void should_return403_when_storageWithoutAssetView() throws Exception {
+    mockMvc
+        .perform(
+            get("/api/admin/files/storage")
+                .with(
+                    jwt()
+                        .jwt(j -> j.subject(UUID.randomUUID().toString()))
+                        .authorities(new SimpleGrantedAuthority(FilePermissions.CONFIG_VIEW))))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  void should_passNullCategory_when_storageCategoryBlank() throws Exception {
+    when(statsService.storage(null))
+        .thenReturn(new FileStorageUsage(0, 0, List.of(), List.of(), Instant.EPOCH));
+
+    mockMvc
+        .perform(get("/api/admin/files/storage").param("categoryCode", "  ").with(viewer()))
+        .andExpect(status().isOk());
+
+    verify(statsService).storage(null);
   }
 
   @Test

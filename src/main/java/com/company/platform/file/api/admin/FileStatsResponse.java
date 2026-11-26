@@ -31,7 +31,7 @@ public record FileStatsResponse(
         s.daily().stream().map(d -> new Daily(d.date(), d.files(), d.bytes())).toList());
   }
 
-  private static List<Bucket> buckets(List<FileStats.Bucket> in) {
+  static List<Bucket> buckets(List<FileStats.Bucket> in) {
     return in.stream().map(b -> new Bucket(b.key(), b.files(), b.bytes())).toList();
   }
 }

@@ -65,6 +65,17 @@ public class FileAdminController {
         statsService.stats(TimeRange.resolve(from, to, clock), blankToNull(categoryCode)));
   }
 
+  @Operation(
+      summary = "Dung lượng đang lưu trữ",
+      description =
+          "Quyền file.asset.view. Tính từ file_assets (chưa xoá, chưa hết hạn); tổng và byCategory"
+              + " không gồm file UPLOADING; byStorageStatus gồm mọi trạng thái. Cache 60 giây;"
+              + " computedAt = lúc tính.")
+  @GetMapping("/storage")
+  public FileStorageResponse storage(@RequestParam(required = false) String categoryCode) {
+    return FileStorageResponse.from(statsService.storage(blankToNull(categoryCode)));
+  }
+
   private static String blankToNull(String v) {
     return v == null || v.isBlank() ? null : v.trim();
   }
