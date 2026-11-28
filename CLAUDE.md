@@ -60,7 +60,7 @@ Modular monolith (Spring Boot) quản lý upload/download file và xử lý job 
 ## Cấu trúc thư mục
 
 ```
-src/main/java/com/company/platform/
+src/main/java/com/vsp/file/
 ├── file/
 │   ├── api/                # Controller, Request/Response DTO
 │   │   └── admin/          # /api/admin/** (JWT + quyền file.*): file, thống kê, virus scan, category

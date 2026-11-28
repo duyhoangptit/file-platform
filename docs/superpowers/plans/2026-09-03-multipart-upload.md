@@ -22,7 +22,7 @@
 - Domain exceptions handled centrally via `@RestControllerAdvice` (`FileApiExceptionHandler`), no try/catch in controllers.
 - Do NOT modify `JobProcessorFactory`, `AbstractJobProcessor`, `JobScheduler`, `JobEventConsumer`.
 - Test naming: `should_<expected>_when_<condition>`. Prefer Testcontainers over mocks for DB/CAS and for anything hitting MinIO.
-- New AWS SDK imports (`software.amazon.awssdk.*`) may appear ONLY under package `com.company.platform.file.storage.multipart`.
+- New AWS SDK imports (`software.amazon.awssdk.*`) may appear ONLY under package `com.vsp.file.file.storage.multipart`.
 
 ---
 
@@ -30,36 +30,36 @@
 
 **Created:**
 - `src/main/resources/db/changelog/changes/011-init-multipart-upload.yaml` — 2 nullable columns.
-- `src/main/java/com/company/platform/file/storage/multipart/MultipartS3Config.java` — `S3Client` + `S3Presigner` beans from `MinioProperties`.
-- `src/main/java/com/company/platform/file/storage/multipart/MultipartStorageService.java` — thin adapter over AWS SDK: create / presignPart / listParts / complete / abort.
-- `src/main/java/com/company/platform/file/storage/multipart/MultipartStorageException.java` — runtime wrapper.
-- `src/main/java/com/company/platform/file/storage/multipart/UploadedPart.java` — record `(int partNumber, String etag, long sizeBytes)`.
-- `src/main/java/com/company/platform/file/storage/multipart/CompletedPartRef.java` — record `(int partNumber, String etag)`.
-- `src/main/java/com/company/platform/file/application/FileAssetStatusFinalizer.java` — shared "verify + CAS to CLEAN" extracted from `FileUploadService.confirmUpload`.
-- `src/main/java/com/company/platform/file/application/MultipartUploadService.java` — use-case orchestration.
-- `src/main/java/com/company/platform/file/application/InitiateMultipartUploadCommand.java` — record.
-- `src/main/java/com/company/platform/file/application/MultipartUploadInitiation.java` — record `(UUID fileAssetId, long partSizeBytes, int maxParts)`.
-- `src/main/java/com/company/platform/file/domain/MultipartNotEnabledException.java`
-- `src/main/java/com/company/platform/file/domain/InvalidPartNumberException.java`
-- `src/main/java/com/company/platform/file/api/FileMultipartUploadController.java`
-- `src/main/java/com/company/platform/file/api/InitiateMultipartUploadRequest.java`
-- `src/main/java/com/company/platform/file/api/InitiateMultipartUploadResponse.java`
-- `src/main/java/com/company/platform/file/api/PartUrlsRequest.java`
-- `src/main/java/com/company/platform/file/api/PartUrlsResponse.java`
-- `src/main/java/com/company/platform/file/api/UploadedPartsResponse.java`
-- `src/main/java/com/company/platform/file/api/CompleteMultipartUploadRequest.java`
+- `src/main/java/com/vsp/file/file/storage/multipart/MultipartS3Config.java` — `S3Client` + `S3Presigner` beans from `MinioProperties`.
+- `src/main/java/com/vsp/file/file/storage/multipart/MultipartStorageService.java` — thin adapter over AWS SDK: create / presignPart / listParts / complete / abort.
+- `src/main/java/com/vsp/file/file/storage/multipart/MultipartStorageException.java` — runtime wrapper.
+- `src/main/java/com/vsp/file/file/storage/multipart/UploadedPart.java` — record `(int partNumber, String etag, long sizeBytes)`.
+- `src/main/java/com/vsp/file/file/storage/multipart/CompletedPartRef.java` — record `(int partNumber, String etag)`.
+- `src/main/java/com/vsp/file/file/application/FileAssetStatusFinalizer.java` — shared "verify + CAS to CLEAN" extracted from `FileUploadService.confirmUpload`.
+- `src/main/java/com/vsp/file/file/application/MultipartUploadService.java` — use-case orchestration.
+- `src/main/java/com/vsp/file/file/application/InitiateMultipartUploadCommand.java` — record.
+- `src/main/java/com/vsp/file/file/application/MultipartUploadInitiation.java` — record `(UUID fileAssetId, long partSizeBytes, int maxParts)`.
+- `src/main/java/com/vsp/file/file/domain/MultipartNotEnabledException.java`
+- `src/main/java/com/vsp/file/file/domain/InvalidPartNumberException.java`
+- `src/main/java/com/vsp/file/file/api/FileMultipartUploadController.java`
+- `src/main/java/com/vsp/file/file/api/InitiateMultipartUploadRequest.java`
+- `src/main/java/com/vsp/file/file/api/InitiateMultipartUploadResponse.java`
+- `src/main/java/com/vsp/file/file/api/PartUrlsRequest.java`
+- `src/main/java/com/vsp/file/file/api/PartUrlsResponse.java`
+- `src/main/java/com/vsp/file/file/api/UploadedPartsResponse.java`
+- `src/main/java/com/vsp/file/file/api/CompleteMultipartUploadRequest.java`
 - Tests mirroring the above under `src/test/java/...`.
 
 **Modified:**
 - `pom.xml` — add `<dependencyManagement>` (awssdk BOM) + `s3` + `url-connection-client`.
 - `src/main/resources/db/changelog/db.changelog-master.yaml` — include 011.
-- `src/main/java/com/company/platform/file/domain/FileCategory.java` — `+ Long multipartPartSizeBytes`.
-- `src/main/java/com/company/platform/file/domain/FileAsset.java` — `+ String multipartUploadId` + mutators.
-- `src/main/java/com/company/platform/file/domain/FileAssetRepository.java` — `+ updateSizeBytes`, `+ clearMultipartUploadId`, `+ softDelete`, `+ findStaleMultipartUploads`.
-- `src/main/java/com/company/platform/file/application/FileUploadService.java` — `confirmUpload` delegates to `FileAssetStatusFinalizer`.
-- `src/main/java/com/company/platform/file/api/FileApiExceptionHandler.java` — map 2 new exceptions.
-- `src/main/java/com/company/platform/shared/cleanup/CleanupService.java` — `+ abortStaleMultipartUploads()`.
-- `src/main/java/com/company/platform/shared/cleanup/CleanupProperties.java` — `+ Duration multipartUploadTimeout`.
+- `src/main/java/com/vsp/file/file/domain/FileCategory.java` — `+ Long multipartPartSizeBytes`.
+- `src/main/java/com/vsp/file/file/domain/FileAsset.java` — `+ String multipartUploadId` + mutators.
+- `src/main/java/com/vsp/file/file/domain/FileAssetRepository.java` — `+ updateSizeBytes`, `+ clearMultipartUploadId`, `+ softDelete`, `+ findStaleMultipartUploads`.
+- `src/main/java/com/vsp/file/file/application/FileUploadService.java` — `confirmUpload` delegates to `FileAssetStatusFinalizer`.
+- `src/main/java/com/vsp/file/file/api/FileApiExceptionHandler.java` — map 2 new exceptions.
+- `src/main/java/com/vsp/file/shared/cleanup/CleanupService.java` — `+ abortStaleMultipartUploads()`.
+- `src/main/java/com/vsp/file/shared/cleanup/CleanupProperties.java` — `+ Duration multipartUploadTimeout`.
 - `src/main/resources/application.yml` — `app.cleanup.multipart-upload-timeout`.
 - `CLAUDE.md` — mention `file/storage/multipart/` in directory structure.
 
@@ -70,9 +70,9 @@
 **Files:**
 - Create: `src/main/resources/db/changelog/changes/011-init-multipart-upload.yaml`
 - Modify: `src/main/resources/db/changelog/db.changelog-master.yaml`
-- Modify: `src/main/java/com/company/platform/file/domain/FileCategory.java`
-- Modify: `src/main/java/com/company/platform/file/domain/FileAsset.java`
-- Test: `src/test/java/com/company/platform/file/domain/MultipartColumnsIT.java`
+- Modify: `src/main/java/com/vsp/file/file/domain/FileCategory.java`
+- Modify: `src/main/java/com/vsp/file/file/domain/FileAsset.java`
+- Test: `src/test/java/com/vsp/file/file/domain/MultipartColumnsIT.java`
 
 **Interfaces:**
 - Produces:
@@ -83,10 +83,10 @@
 
 - [ ] **Step 1: Write the failing test**
 
-`src/test/java/com/company/platform/file/domain/MultipartColumnsIT.java`:
+`src/test/java/com/vsp/file/file/domain/MultipartColumnsIT.java`:
 
 ```java
-package com.company.platform.file.domain;
+package com.vsp.file.file.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -223,7 +223,7 @@ Expected: PASS. Then `mvn test -Dtest='FileUploadServiceIT,FileUploadControllerI
 - [ ] **Step 7: Commit**
 
 ```bash
-git add src/main/resources/db/changelog src/main/java/com/company/platform/file/domain docs/design/job-file-management.md docs/superpowers/plans src/test/java/com/company/platform/file/domain/MultipartColumnsIT.java
+git add src/main/resources/db/changelog src/main/java/com/vsp/file/file/domain docs/design/job-file-management.md docs/superpowers/plans src/test/java/com/vsp/file/file/domain/MultipartColumnsIT.java
 git add -A
 git commit -m "$(cat <<'EOF'
 feat(file): add multipart upload schema columns
@@ -244,8 +244,8 @@ EOF
 
 **Files:**
 - Modify: `pom.xml`
-- Create: `src/main/java/com/company/platform/file/storage/multipart/MultipartS3Config.java`
-- Test: `src/test/java/com/company/platform/file/storage/multipart/MultipartS3ConfigIT.java`
+- Create: `src/main/java/com/vsp/file/file/storage/multipart/MultipartS3Config.java`
+- Test: `src/test/java/com/vsp/file/file/storage/multipart/MultipartS3ConfigIT.java`
 
 **Interfaces:**
 - Consumes: `MinioProperties` (`endpoint()`, `accessKey()`, `secretKey()`).
@@ -287,10 +287,10 @@ Add to `<dependencies>` (after the `minio` / `okhttp` block):
 
 - [ ] **Step 2: Write the failing test**
 
-`src/test/java/com/company/platform/file/storage/multipart/MultipartS3ConfigIT.java`:
+`src/test/java/com/vsp/file/file/storage/multipart/MultipartS3ConfigIT.java`:
 
 ```java
-package com.company.platform.file.storage.multipart;
+package com.vsp.file.file.storage.multipart;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -356,12 +356,12 @@ Expected: FAIL — no `S3Client` bean.
 
 - [ ] **Step 4: Write the config**
 
-`src/main/java/com/company/platform/file/storage/multipart/MultipartS3Config.java`:
+`src/main/java/com/vsp/file/file/storage/multipart/MultipartS3Config.java`:
 
 ```java
-package com.company.platform.file.storage.multipart;
+package com.vsp.file.file.storage.multipart;
 
-import com.company.platform.file.storage.MinioProperties;
+import com.vsp.file.file.storage.MinioProperties;
 import java.net.URI;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -429,7 +429,7 @@ Expected: PASS.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add pom.xml src/main/java/com/company/platform/file/storage/multipart/MultipartS3Config.java src/test/java/com/company/platform/file/storage/multipart/MultipartS3ConfigIT.java
+git add pom.xml src/main/java/com/vsp/file/file/storage/multipart/MultipartS3Config.java src/test/java/com/vsp/file/file/storage/multipart/MultipartS3ConfigIT.java
 git commit -m "$(cat <<'EOF'
 feat(file): add isolated AWS SDK v2 S3 client for multipart
 
@@ -447,11 +447,11 @@ EOF
 ## Task 3: MultipartStorageService (AWS SDK adapter)
 
 **Files:**
-- Create: `src/main/java/com/company/platform/file/storage/multipart/MultipartStorageService.java`
-- Create: `src/main/java/com/company/platform/file/storage/multipart/MultipartStorageException.java`
-- Create: `src/main/java/com/company/platform/file/storage/multipart/UploadedPart.java`
-- Create: `src/main/java/com/company/platform/file/storage/multipart/CompletedPartRef.java`
-- Test: `src/test/java/com/company/platform/file/storage/multipart/MultipartStorageServiceIT.java`
+- Create: `src/main/java/com/vsp/file/file/storage/multipart/MultipartStorageService.java`
+- Create: `src/main/java/com/vsp/file/file/storage/multipart/MultipartStorageException.java`
+- Create: `src/main/java/com/vsp/file/file/storage/multipart/UploadedPart.java`
+- Create: `src/main/java/com/vsp/file/file/storage/multipart/CompletedPartRef.java`
+- Test: `src/test/java/com/vsp/file/file/storage/multipart/MultipartStorageServiceIT.java`
 
 **Interfaces:**
 - Consumes: `S3Client s3MultipartClient`, `S3Presigner s3MultipartPresigner` (Task 2).
@@ -466,10 +466,10 @@ EOF
 
 - [ ] **Step 1: Write the failing test**
 
-`src/test/java/com/company/platform/file/storage/multipart/MultipartStorageServiceIT.java`:
+`src/test/java/com/vsp/file/file/storage/multipart/MultipartStorageServiceIT.java`:
 
 ```java
-package com.company.platform.file.storage.multipart;
+package com.vsp.file.file.storage.multipart;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -578,7 +578,7 @@ Expected: FAIL — `MultipartStorageService` does not exist.
 - [ ] **Step 3: Write `MultipartStorageException`**
 
 ```java
-package com.company.platform.file.storage.multipart;
+package com.vsp.file.file.storage.multipart;
 
 public class MultipartStorageException extends RuntimeException {
   public MultipartStorageException(String message, Throwable cause) {
@@ -590,7 +590,7 @@ public class MultipartStorageException extends RuntimeException {
 - [ ] **Step 4: Write `MultipartStorageService`**
 
 ```java
-package com.company.platform.file.storage.multipart;
+package com.vsp.file.file.storage.multipart;
 
 import java.time.Duration;
 import java.util.List;
@@ -725,7 +725,7 @@ Expected: PASS. If a presigned part PUT returns 403 SignatureDoesNotMatch, the c
 - [ ] **Step 6: Commit**
 
 ```bash
-git add src/main/java/com/company/platform/file/storage/multipart src/test/java/com/company/platform/file/storage/multipart/MultipartStorageServiceIT.java
+git add src/main/java/com/vsp/file/file/storage/multipart src/test/java/com/vsp/file/file/storage/multipart/MultipartStorageServiceIT.java
 git commit -m "$(cat <<'EOF'
 feat(file): add MultipartStorageService adapter over AWS SDK v2
 
@@ -742,9 +742,9 @@ EOF
 ## Task 4: Extract FileAssetStatusFinalizer, refactor confirmUpload
 
 **Files:**
-- Create: `src/main/java/com/company/platform/file/application/FileAssetStatusFinalizer.java`
-- Modify: `src/main/java/com/company/platform/file/application/FileUploadService.java`
-- Test: `src/test/java/com/company/platform/file/application/FileAssetStatusFinalizerTest.java` (unit, mocked repo + storage) — plus the existing `FileUploadServiceIT` is the regression gate.
+- Create: `src/main/java/com/vsp/file/file/application/FileAssetStatusFinalizer.java`
+- Modify: `src/main/java/com/vsp/file/file/application/FileUploadService.java`
+- Test: `src/test/java/com/vsp/file/file/application/FileAssetStatusFinalizerTest.java` (unit, mocked repo + storage) — plus the existing `FileUploadServiceIT` is the regression gate.
 
 **Interfaces:**
 - Consumes: `FileAssetRepository`, `MinioStorageService`.
@@ -755,7 +755,7 @@ EOF
 `FileAssetStatusFinalizerTest.java`:
 
 ```java
-package com.company.platform.file.application;
+package com.vsp.file.file.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -763,10 +763,10 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.company.platform.file.domain.FileAsset;
-import com.company.platform.file.domain.FileAssetRepository;
-import com.company.platform.file.domain.StorageStatus;
-import com.company.platform.file.storage.MinioStorageService;
+import com.vsp.file.file.domain.FileAsset;
+import com.vsp.file.file.domain.FileAssetRepository;
+import com.vsp.file.file.domain.StorageStatus;
+import com.vsp.file.file.storage.MinioStorageService;
 import io.minio.StatObjectResponse;
 import java.time.Instant;
 import java.util.Optional;
@@ -818,15 +818,15 @@ Expected: PASS (baseline before refactor).
 `FileAssetStatusFinalizer.java` — move `confirmUpload`'s body and the private `verifyUploadedObject` here verbatim:
 
 ```java
-package com.company.platform.file.application;
+package com.vsp.file.file.application;
 
-import com.company.platform.file.domain.FileAsset;
-import com.company.platform.file.domain.FileAssetNotFoundException;
-import com.company.platform.file.domain.FileAssetRepository;
-import com.company.platform.file.domain.FileVerificationFailedException;
-import com.company.platform.file.domain.InvalidFileAssetStateException;
-import com.company.platform.file.domain.StorageStatus;
-import com.company.platform.file.storage.MinioStorageService;
+import com.vsp.file.file.domain.FileAsset;
+import com.vsp.file.file.domain.FileAssetNotFoundException;
+import com.vsp.file.file.domain.FileAssetRepository;
+import com.vsp.file.file.domain.FileVerificationFailedException;
+import com.vsp.file.file.domain.InvalidFileAssetStateException;
+import com.vsp.file.file.domain.StorageStatus;
+import com.vsp.file.file.storage.MinioStorageService;
 import io.minio.StatObjectResponse;
 import java.time.Instant;
 import java.util.UUID;
@@ -883,7 +883,7 @@ Expected: PASS (behaviour preserved). Run `FileAssetStatusFinalizerTest` if you 
 - [ ] **Step 6: Commit**
 
 ```bash
-git add src/main/java/com/company/platform/file/application src/test/java/com/company/platform/file/application
+git add src/main/java/com/vsp/file/file/application src/test/java/com/vsp/file/file/application
 git commit -m "$(cat <<'EOF'
 refactor(file): extract FileAssetStatusFinalizer from confirmUpload
 
@@ -901,14 +901,14 @@ EOF
 ## Task 5: MultipartUploadService — initiate + generatePartUrls
 
 **Files:**
-- Create: `src/main/java/com/company/platform/file/application/MultipartUploadService.java`
-- Create: `src/main/java/com/company/platform/file/application/InitiateMultipartUploadCommand.java`
-- Create: `src/main/java/com/company/platform/file/application/MultipartUploadInitiation.java`
-- Create: `src/main/java/com/company/platform/file/application/PartUrl.java` — record `(int partNumber, String url, java.time.Instant expiresAt)`
-- Create: `src/main/java/com/company/platform/file/domain/MultipartNotEnabledException.java`
-- Create: `src/main/java/com/company/platform/file/domain/InvalidPartNumberException.java`
-- Modify: `src/main/java/com/company/platform/file/domain/FileAssetRepository.java` — add `clearMultipartUploadId`, `updateSizeBytes`.
-- Test: `src/test/java/com/company/platform/file/application/MultipartUploadServiceIT.java`
+- Create: `src/main/java/com/vsp/file/file/application/MultipartUploadService.java`
+- Create: `src/main/java/com/vsp/file/file/application/InitiateMultipartUploadCommand.java`
+- Create: `src/main/java/com/vsp/file/file/application/MultipartUploadInitiation.java`
+- Create: `src/main/java/com/vsp/file/file/application/PartUrl.java` — record `(int partNumber, String url, java.time.Instant expiresAt)`
+- Create: `src/main/java/com/vsp/file/file/domain/MultipartNotEnabledException.java`
+- Create: `src/main/java/com/vsp/file/file/domain/InvalidPartNumberException.java`
+- Modify: `src/main/java/com/vsp/file/file/domain/FileAssetRepository.java` — add `clearMultipartUploadId`, `updateSizeBytes`.
+- Test: `src/test/java/com/vsp/file/file/application/MultipartUploadServiceIT.java`
 
 **Interfaces:**
 - Consumes: `FileCategoryRepository`, `FileAssetRepository`, `MinioStorageService` (`ensureBucketExists`), `MultipartStorageService`, `FileAssetStatusFinalizer` (Task 4, used in Task 6).
@@ -919,25 +919,25 @@ EOF
   - Constants: `PART_URL_EXPIRY = Duration.ofMinutes(30)`, `MAX_S3_PARTS = 10_000`
 - Repo additions:
   - `int clearMultipartUploadId(UUID id, Instant now)` — `@Modifying`, `SET f.multipartUploadId = null, f.updatedAt = :now WHERE f.id = :id`
-  - `int updateSizeBytes(UUID id, long sizeBytes, Instant now)` — `@Modifying`, `SET f.sizeBytes = :sizeBytes, f.updatedAt = :now WHERE f.id = :id AND f.storageStatus = com.company.platform.file.domain.StorageStatus.UPLOADING`
+  - `int updateSizeBytes(UUID id, long sizeBytes, Instant now)` — `@Modifying`, `SET f.sizeBytes = :sizeBytes, f.updatedAt = :now WHERE f.id = :id AND f.storageStatus = com.vsp.file.file.domain.StorageStatus.UPLOADING`
 
 - [ ] **Step 1: Write the failing test**
 
 `MultipartUploadServiceIT.java`:
 
 ```java
-package com.company.platform.file.application;
+package com.vsp.file.file.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.company.platform.file.domain.FileAsset;
-import com.company.platform.file.domain.FileAssetRepository;
-import com.company.platform.file.domain.FileCategory;
-import com.company.platform.file.domain.FileCategoryRepository;
-import com.company.platform.file.domain.InvalidPartNumberException;
-import com.company.platform.file.domain.MultipartNotEnabledException;
-import com.company.platform.file.domain.StorageStatus;
+import com.vsp.file.file.domain.FileAsset;
+import com.vsp.file.file.domain.FileAssetRepository;
+import com.vsp.file.file.domain.FileCategory;
+import com.vsp.file.file.domain.FileCategoryRepository;
+import com.vsp.file.file.domain.InvalidPartNumberException;
+import com.vsp.file.file.domain.MultipartNotEnabledException;
+import com.vsp.file.file.domain.StorageStatus;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -1038,7 +1038,7 @@ Expected: FAIL — types don't exist.
 
 ```java
 // InitiateMultipartUploadCommand.java
-package com.company.platform.file.application;
+package com.vsp.file.file.application;
 import java.util.UUID;
 public record InitiateMultipartUploadCommand(
     String categoryCode, String originalFilename, String mimeType,
@@ -1047,21 +1047,21 @@ public record InitiateMultipartUploadCommand(
 
 ```java
 // MultipartUploadInitiation.java
-package com.company.platform.file.application;
+package com.vsp.file.file.application;
 import java.util.UUID;
 public record MultipartUploadInitiation(UUID fileAssetId, long partSizeBytes, int maxParts) {}
 ```
 
 ```java
 // PartUrl.java
-package com.company.platform.file.application;
+package com.vsp.file.file.application;
 import java.time.Instant;
 public record PartUrl(int partNumber, String url, Instant expiresAt) {}
 ```
 
 ```java
 // MultipartNotEnabledException.java
-package com.company.platform.file.domain;
+package com.vsp.file.file.domain;
 public class MultipartNotEnabledException extends RuntimeException {
   public MultipartNotEnabledException(String categoryCode) {
     super("File category %s không bật multipart upload (thiếu multipart_part_size_bytes)".formatted(categoryCode));
@@ -1071,7 +1071,7 @@ public class MultipartNotEnabledException extends RuntimeException {
 
 ```java
 // InvalidPartNumberException.java
-package com.company.platform.file.domain;
+package com.vsp.file.file.domain;
 public class InvalidPartNumberException extends RuntimeException {
   public InvalidPartNumberException(int partNumber, int maxParts) {
     super("Part number %d không hợp lệ (phải trong 1..%d)".formatted(partNumber, maxParts));
@@ -1091,7 +1091,7 @@ In `FileAssetRepository`:
   @Modifying(clearAutomatically = true, flushAutomatically = true)
   @Query(
       "UPDATE FileAsset f SET f.sizeBytes = :sizeBytes, f.updatedAt = :now "
-          + "WHERE f.id = :id AND f.storageStatus = com.company.platform.file.domain.StorageStatus.UPLOADING")
+          + "WHERE f.id = :id AND f.storageStatus = com.vsp.file.file.domain.StorageStatus.UPLOADING")
   int updateSizeBytes(
       @Param("id") UUID id, @Param("sizeBytes") long sizeBytes, @Param("now") Instant now);
 ```
@@ -1099,19 +1099,19 @@ In `FileAssetRepository`:
 - [ ] **Step 5: Write `MultipartUploadService` (initiate + generatePartUrls only)**
 
 ```java
-package com.company.platform.file.application;
+package com.vsp.file.file.application;
 
-import com.company.platform.file.domain.FileAsset;
-import com.company.platform.file.domain.FileAssetNotFoundException;
-import com.company.platform.file.domain.FileAssetRepository;
-import com.company.platform.file.domain.FileCategory;
-import com.company.platform.file.domain.FileCategoryNotFoundException;
-import com.company.platform.file.domain.FileCategoryRepository;
-import com.company.platform.file.domain.FileValidationException;
-import com.company.platform.file.domain.InvalidPartNumberException;
-import com.company.platform.file.domain.MultipartNotEnabledException;
-import com.company.platform.file.storage.MinioStorageService;
-import com.company.platform.file.storage.multipart.MultipartStorageService;
+import com.vsp.file.file.domain.FileAsset;
+import com.vsp.file.file.domain.FileAssetNotFoundException;
+import com.vsp.file.file.domain.FileAssetRepository;
+import com.vsp.file.file.domain.FileCategory;
+import com.vsp.file.file.domain.FileCategoryNotFoundException;
+import com.vsp.file.file.domain.FileCategoryRepository;
+import com.vsp.file.file.domain.FileValidationException;
+import com.vsp.file.file.domain.InvalidPartNumberException;
+import com.vsp.file.file.domain.MultipartNotEnabledException;
+import com.vsp.file.file.storage.MinioStorageService;
+import com.vsp.file.file.storage.multipart.MultipartStorageService;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -1241,7 +1241,7 @@ Expected: PASS.
 - [ ] **Step 7: Commit**
 
 ```bash
-git add src/main/java/com/company/platform/file src/test/java/com/company/platform/file/application/MultipartUploadServiceIT.java
+git add src/main/java/com/vsp/file/file src/test/java/com/vsp/file/file/application/MultipartUploadServiceIT.java
 git commit -m "$(cat <<'EOF'
 feat(file): multipart initiate + presigned part URLs
 
@@ -1259,10 +1259,10 @@ EOF
 ## Task 6: MultipartUploadService — listUploadedParts + complete + abort
 
 **Files:**
-- Modify: `src/main/java/com/company/platform/file/application/MultipartUploadService.java`
-- Modify: `src/main/java/com/company/platform/file/domain/FileAssetRepository.java` — add `softDelete`.
-- Create: `src/main/java/com/company/platform/file/application/CompleteMultipartUploadCommand.java` — record `(UUID fileAssetId, List<PartRef> parts, String checksumSha256)`, nested `record PartRef(int partNumber, String etag)`.
-- Test: extend `src/test/java/com/company/platform/file/application/MultipartUploadServiceIT.java`.
+- Modify: `src/main/java/com/vsp/file/file/application/MultipartUploadService.java`
+- Modify: `src/main/java/com/vsp/file/file/domain/FileAssetRepository.java` — add `softDelete`.
+- Create: `src/main/java/com/vsp/file/file/application/CompleteMultipartUploadCommand.java` — record `(UUID fileAssetId, List<PartRef> parts, String checksumSha256)`, nested `record PartRef(int partNumber, String etag)`.
+- Test: extend `src/test/java/com/vsp/file/file/application/MultipartUploadServiceIT.java`.
 
 **Interfaces:**
 - Consumes: `FileAssetStatusFinalizer` (Task 4), `MultipartStorageService`, `MinioStorageService.statObject`.
@@ -1276,7 +1276,7 @@ EOF
 - [ ] **Step 1: Write the failing tests (append to `MultipartUploadServiceIT`)**
 
 ```java
-  @Autowired com.company.platform.file.storage.multipart.MultipartStorageService storage;
+  @Autowired com.vsp.file.file.storage.multipart.MultipartStorageService storage;
 
   private final java.net.http.HttpClient http = java.net.http.HttpClient.newHttpClient();
 
@@ -1357,7 +1357,7 @@ Expected: FAIL — `completeMultipart` / `CompleteMultipartUploadCommand` missin
 
 ```java
 // CompleteMultipartUploadCommand.java
-package com.company.platform.file.application;
+package com.vsp.file.file.application;
 import java.util.List;
 import java.util.UUID;
 public record CompleteMultipartUploadCommand(UUID fileAssetId, List<PartRef> parts, String checksumSha256) {
@@ -1468,7 +1468,7 @@ Expected: PASS (all cases incl. oversize + abort).
 - [ ] **Step 6: Commit**
 
 ```bash
-git add src/main/java/com/company/platform/file src/test/java/com/company/platform/file/application/MultipartUploadServiceIT.java
+git add src/main/java/com/vsp/file/file src/test/java/com/vsp/file/file/application/MultipartUploadServiceIT.java
 git commit -m "$(cat <<'EOF'
 feat(file): multipart complete / listParts / abort
 
@@ -1486,10 +1486,10 @@ EOF
 ## Task 7: REST controller + DTOs + exception mapping
 
 **Files:**
-- Create: `src/main/java/com/company/platform/file/api/FileMultipartUploadController.java`
+- Create: `src/main/java/com/vsp/file/file/api/FileMultipartUploadController.java`
 - Create: `InitiateMultipartUploadRequest.java`, `InitiateMultipartUploadResponse.java`, `PartUrlsRequest.java`, `PartUrlsResponse.java`, `UploadedPartsResponse.java`, `CompleteMultipartUploadRequest.java` (all in `file/api`)
-- Modify: `src/main/java/com/company/platform/file/api/FileApiExceptionHandler.java`
-- Test: `src/test/java/com/company/platform/file/api/FileMultipartUploadControllerTest.java` (`@WebMvcTest`-style slice with mocked `MultipartUploadService` + `UserContext`, mirroring `FileUploadControllerTest`).
+- Modify: `src/main/java/com/vsp/file/file/api/FileApiExceptionHandler.java`
+- Test: `src/test/java/com/vsp/file/file/api/FileMultipartUploadControllerTest.java` (`@WebMvcTest`-style slice with mocked `MultipartUploadService` + `UserContext`, mirroring `FileUploadControllerTest`).
 
 **Interfaces:**
 - Consumes: `MultipartUploadService`, `UserContext`.
@@ -1558,7 +1558,7 @@ Expected: FAIL — controller/DTOs missing.
 
 ```java
 // InitiateMultipartUploadRequest.java
-package com.company.platform.file.api;
+package com.vsp.file.file.api;
 import jakarta.validation.constraints.NotBlank;
 public record InitiateMultipartUploadRequest(
     @NotBlank String categoryCode,
@@ -1569,8 +1569,8 @@ public record InitiateMultipartUploadRequest(
 
 ```java
 // InitiateMultipartUploadResponse.java
-package com.company.platform.file.api;
-import com.company.platform.file.application.MultipartUploadInitiation;
+package com.vsp.file.file.api;
+import com.vsp.file.file.application.MultipartUploadInitiation;
 public record InitiateMultipartUploadResponse(java.util.UUID fileAssetId, long partSizeBytes, int maxParts) {
   public static InitiateMultipartUploadResponse from(MultipartUploadInitiation i) {
     return new InitiateMultipartUploadResponse(i.fileAssetId(), i.partSizeBytes(), i.maxParts());
@@ -1580,7 +1580,7 @@ public record InitiateMultipartUploadResponse(java.util.UUID fileAssetId, long p
 
 ```java
 // PartUrlsRequest.java
-package com.company.platform.file.api;
+package com.vsp.file.file.api;
 import jakarta.validation.constraints.NotEmpty;
 import java.util.List;
 public record PartUrlsRequest(@NotEmpty List<Integer> partNumbers) {}
@@ -1588,8 +1588,8 @@ public record PartUrlsRequest(@NotEmpty List<Integer> partNumbers) {}
 
 ```java
 // PartUrlsResponse.java
-package com.company.platform.file.api;
-import com.company.platform.file.application.PartUrl;
+package com.vsp.file.file.api;
+import com.vsp.file.file.application.PartUrl;
 import java.time.Instant;
 import java.util.List;
 public record PartUrlsResponse(List<PartUrlView> urls) {
@@ -1603,8 +1603,8 @@ public record PartUrlsResponse(List<PartUrlView> urls) {
 
 ```java
 // UploadedPartsResponse.java
-package com.company.platform.file.api;
-import com.company.platform.file.storage.multipart.MultipartStorageService.UploadedPart;
+package com.vsp.file.file.api;
+import com.vsp.file.file.storage.multipart.MultipartStorageService.UploadedPart;
 import java.util.List;
 public record UploadedPartsResponse(List<UploadedPartView> parts) {
   public record UploadedPartView(int partNumber, String etag, long sizeBytes) {}
@@ -1619,8 +1619,8 @@ public record UploadedPartsResponse(List<UploadedPartView> parts) {
 
 ```java
 // CompleteMultipartUploadRequest.java
-package com.company.platform.file.api;
-import com.company.platform.file.application.CompleteMultipartUploadCommand;
+package com.vsp.file.file.api;
+import com.vsp.file.file.application.CompleteMultipartUploadCommand;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
@@ -1644,14 +1644,14 @@ public record CompleteMultipartUploadRequest(
 - [ ] **Step 4: Write the controller** (add full `@Operation`/`@ApiResponse` Swagger annotations matching the density of `FileUploadController`)
 
 ```java
-package com.company.platform.file.api;
+package com.vsp.file.file.api;
 
-import com.company.platform.file.application.MultipartUploadService;
-import com.company.platform.file.domain.FileAsset;
-import com.company.platform.shared.auth.Action;
-import com.company.platform.shared.auth.RequiresAccess;
-import com.company.platform.shared.auth.ResourceType;
-import com.company.platform.shared.auth.UserContext;
+import com.vsp.file.file.application.MultipartUploadService;
+import com.vsp.file.file.domain.FileAsset;
+import com.vsp.file.shared.auth.Action;
+import com.vsp.file.shared.auth.RequiresAccess;
+import com.vsp.file.shared.auth.ResourceType;
+import com.vsp.file.shared.auth.UserContext;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -1681,7 +1681,7 @@ public class FileMultipartUploadController {
       @Valid @RequestBody InitiateMultipartUploadRequest request) {
     return InitiateMultipartUploadResponse.from(
         multipartUploadService.initiateMultipart(
-            new com.company.platform.file.application.InitiateMultipartUploadCommand(
+            new com.vsp.file.file.application.InitiateMultipartUploadCommand(
                 request.categoryCode(),
                 request.originalFilename(),
                 request.mimeType(),
@@ -1745,7 +1745,7 @@ Expected: PASS.
 - [ ] **Step 7: Commit**
 
 ```bash
-git add src/main/java/com/company/platform/file/api src/test/java/com/company/platform/file/api/FileMultipartUploadControllerTest.java
+git add src/main/java/com/vsp/file/file/api src/test/java/com/vsp/file/file/api/FileMultipartUploadControllerTest.java
 git commit -m "$(cat <<'EOF'
 feat(file): /api/files/multipart REST controller
 
@@ -1763,7 +1763,7 @@ EOF
 ## Task 8: End-to-end integration test (HTTP → MinIO)
 
 **Files:**
-- Test: `src/test/java/com/company/platform/file/api/MultipartUploadEndToEndIT.java` (`@SpringBootTest(webEnvironment = MOCK)` + `@AutoConfigureMockMvc` + Postgres + MinIO containers, mirroring `FileUploadControllerIT`).
+- Test: `src/test/java/com/vsp/file/file/api/MultipartUploadEndToEndIT.java` (`@SpringBootTest(webEnvironment = MOCK)` + `@AutoConfigureMockMvc` + Postgres + MinIO containers, mirroring `FileUploadControllerIT`).
 
 **Interfaces:**
 - Consumes: the full HTTP API from Task 7; a raw `java.net.http.HttpClient` for the direct-to-MinIO part PUTs.
@@ -1794,7 +1794,7 @@ Expected: all ITs pass (Docker must be running).
 - [ ] **Step 4: Commit**
 
 ```bash
-git add src/test/java/com/company/platform/file/api/MultipartUploadEndToEndIT.java
+git add src/test/java/com/vsp/file/file/api/MultipartUploadEndToEndIT.java
 git commit -m "$(cat <<'EOF'
 test(file): end-to-end multipart upload IT
 
@@ -1811,13 +1811,13 @@ EOF
 ## Task 9: Cleanup sweep for stale multipart uploads + docs
 
 **Files:**
-- Modify: `src/main/java/com/company/platform/file/domain/FileAssetRepository.java` — `findStaleMultipartUploads`.
-- Modify: `src/main/java/com/company/platform/shared/cleanup/CleanupService.java`
-- Modify: `src/main/java/com/company/platform/shared/cleanup/CleanupProperties.java`
+- Modify: `src/main/java/com/vsp/file/file/domain/FileAssetRepository.java` — `findStaleMultipartUploads`.
+- Modify: `src/main/java/com/vsp/file/shared/cleanup/CleanupService.java`
+- Modify: `src/main/java/com/vsp/file/shared/cleanup/CleanupProperties.java`
 - Modify: `src/main/resources/application.yml`
-- Modify: `src/test/java/com/company/platform/shared/cleanup/CleanupServiceTest.java`, `CleanupSchedulerTest.java` (constructor arg)
+- Modify: `src/test/java/com/vsp/file/shared/cleanup/CleanupServiceTest.java`, `CleanupSchedulerTest.java` (constructor arg)
 - Modify: `CLAUDE.md` (directory-structure note)
-- Test: extend `src/test/java/com/company/platform/shared/cleanup/CleanupServiceIT.java`
+- Test: extend `src/test/java/com/vsp/file/shared/cleanup/CleanupServiceIT.java`
 
 **Interfaces:**
 - Consumes: `MultipartStorageService` (new constructor arg on `CleanupService`), `FileAssetRepository`.

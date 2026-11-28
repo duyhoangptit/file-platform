@@ -18,7 +18,7 @@ Xây dựng nền tảng chung xử lý:
 ## 2. Module Boundaries (Modular Monolith)
 
 ```
-com.company.platform
+com.vsp.file
 ├── file/     → File Management module (candidate: file-service)
 ├── job/      → Job Processing / Async Task Platform (candidate: job-service)
 ├── export/   → Business processors dùng file + job module

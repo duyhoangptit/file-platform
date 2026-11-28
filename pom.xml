@@ -12,7 +12,7 @@
     <relativePath/>
   </parent>
 
-  <groupId>com.company.platform</groupId>
+  <groupId>com.vsp</groupId>
   <artifactId>file-platform</artifactId>
   <version>0.0.1-SNAPSHOT</version>
   <name>file-platform</name>

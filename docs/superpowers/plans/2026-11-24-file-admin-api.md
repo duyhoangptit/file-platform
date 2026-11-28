@@ -39,13 +39,13 @@
 
 **Files:**
 - Modify: `pom.xml` — thêm `spring-boot-starter-security`, `spring-boot-starter-security-oauth2-resource-server`, test: `spring-boot-starter-security-test` (tên artifact như `vsp-catalog-service/backend/pom.xml`).
-- Create: `src/main/java/com/company/platform/shared/security/SecurityConfig.java`
-- Create: `src/main/java/com/company/platform/shared/security/AdminSecurityProperties.java`
-- Create: `src/main/java/com/company/platform/shared/security/FilePermissions.java`
-- Create: `src/main/java/com/company/platform/shared/security/AdminActor.java`
+- Create: `src/main/java/com/vsp/file/shared/security/SecurityConfig.java`
+- Create: `src/main/java/com/vsp/file/shared/security/AdminSecurityProperties.java`
+- Create: `src/main/java/com/vsp/file/shared/security/FilePermissions.java`
+- Create: `src/main/java/com/vsp/file/shared/security/AdminActor.java`
 - Modify: `src/main/resources/application.yml`
 - Modify: các `@WebMvcTest` hiện có nếu bị vỡ (xem Step 5)
-- Test: `src/test/java/com/company/platform/shared/security/AdminSecurityTest.java`, `src/test/java/com/company/platform/shared/security/AdminSecurityDisabledInProdTest.java`
+- Test: `src/test/java/com/vsp/file/shared/security/AdminSecurityTest.java`, `src/test/java/com/vsp/file/shared/security/AdminSecurityDisabledInProdTest.java`
 
 **Interfaces:**
 - Produces:
@@ -136,9 +136,9 @@ Run: `mvn verify -Pintegration-test -Dit.test='AvatarUploadDownloadEndToEndIT,Fi
 - Create: `src/main/resources/db/changelog/changes/013-file-categories-admin.yaml`
 - Create: `src/main/resources/db/changelog/changes/014-admin-query-indexes.yaml`
 - Modify: `src/main/resources/db/changelog/db.changelog-master.yaml`
-- Create: `src/main/java/com/company/platform/file/domain/FilePlatformSetting.java`, `FilePlatformSettingRepository.java`
-- Modify: `src/main/java/com/company/platform/file/domain/FileCategory.java`
-- Test: `src/test/java/com/company/platform/file/domain/AdminSchemaIT.java`
+- Create: `src/main/java/com/vsp/file/file/domain/FilePlatformSetting.java`, `FilePlatformSettingRepository.java`
+- Modify: `src/main/java/com/vsp/file/file/domain/FileCategory.java`
+- Test: `src/test/java/com/vsp/file/file/domain/AdminSchemaIT.java`
 
 **Interfaces:**
 - Produces:
@@ -165,10 +165,10 @@ Run: `mvn verify -Pintegration-test -Dit.test='AvatarUploadDownloadEndToEndIT,Fi
 ### Task 3: Audit metadata, resource id ổn định, cursor, và audit upload/download
 
 **Files:**
-- Modify: `src/main/java/com/company/platform/shared/audit/AuditLogService.java`
-- Create: `src/main/java/com/company/platform/shared/audit/AuditResourceIds.java`
-- Create: `src/main/java/com/company/platform/shared/audit/FileAuditActions.java`
-- Create: `src/main/java/com/company/platform/shared/pagination/KeysetCursor.java`, `InvalidCursorException.java`, `PageSlice.java`, `TimeRange.java`, `InvalidTimeRangeException.java`
+- Modify: `src/main/java/com/vsp/file/shared/audit/AuditLogService.java`
+- Create: `src/main/java/com/vsp/file/shared/audit/AuditResourceIds.java`
+- Create: `src/main/java/com/vsp/file/shared/audit/FileAuditActions.java`
+- Create: `src/main/java/com/vsp/file/shared/pagination/KeysetCursor.java`, `InvalidCursorException.java`, `PageSlice.java`, `TimeRange.java`, `InvalidTimeRangeException.java`
 - Modify: `file/application/FileDownloadService.java`, `file/api/FileDownloadController.java`, `template/application/FileTemplateService.java`
 - Modify: `file/application/FileAssetStatusFinalizer.java`, `file/application/FileUploadService.java`, `file/application/MultipartUploadService.java`, `file/application/CompleteMultipartUploadCommand.java`, `file/api/FileUploadController.java`, `file/api/FileMultipartUploadController.java`
 - Test: `shared/audit/AuditResourceIdsTest.java`, `shared/pagination/KeysetCursorTest.java`, `shared/pagination/TimeRangeTest.java`, `file/application/FileAuditEventsIT.java`; cập nhật `FileDownloadServiceTest`, các controller test dùng signature cũ.
@@ -304,7 +304,7 @@ Run: `mvn verify -Pintegration-test -Dit.test='AvatarUploadDownloadEndToEndIT,Fi
     - Order `created_at DESC, id DESC`, `LIMIT limit+1`.
   - `enum DownloadChannel { PRESIGNED, INTERNAL }`; item `channel` suy từ action (`FILE_DOWNLOADED_INTERNAL` → INTERNAL, còn lại PRESIGNED).
   - Endpoint: `GET /api/admin/file-downloads`, `GET /api/admin/files/{id}/history`, `GET /api/admin/config-changes`. Swagger description của `/file-downloads` ghi: "Không gồm file kết quả export (link tải nhúng trong GET /exports/{id}); dữ liệu trước khi deploy chỉ có READ, xem /files/{id}/history."
-  - `AuditAdminExceptionHandler` (`basePackages = "com.company.platform.shared.audit.api"`): `InvalidCursorException`, `InvalidTimeRangeException`, `MethodArgumentTypeMismatchException` → 400 `ApiError`.
+  - `AuditAdminExceptionHandler` (`basePackages = "com.vsp.file.shared.audit.api"`): `InvalidCursorException`, `InvalidTimeRangeException`, `MethodArgumentTypeMismatchException` → 400 `ApiError`.
 
 - [ ] **Step 1: IT `AuditAdminQueryIT`** (seed `audit_logs` bằng JdbcTemplate + vài `file_assets`):
 - `should_listOnlyDownloadActionsAndDeniedReads` (READ SUCCESS và WRITE không xuất hiện).

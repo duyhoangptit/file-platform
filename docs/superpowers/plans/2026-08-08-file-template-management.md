@@ -4,7 +4,7 @@
 
 **Goal:** Cho phép ADMIN upload file template theo `(category, templateCode)` với version tự tăng, và cho phép mọi user đã đăng nhập tải file template (mặc định bản mới nhất, hoặc version cụ thể) qua presigned URL.
 
-**Architecture:** Module mới `com.company.platform.template` (domain/application/api), tái dùng nguyên `FileUploadService`/`FileDownloadService` của module `file` cho toàn bộ phần presigned URL/verify — không viết lại logic đó. Version được tính trong transaction của bước confirm, bảo vệ bằng `pg_try_advisory_xact_lock` (tái dùng `AdvisoryLockService` có sẵn) để tránh đụng version khi nhiều lần confirm chạy đồng thời cho cùng `(category, templateCode)`.
+**Architecture:** Module mới `com.vsp.file.template` (domain/application/api), tái dùng nguyên `FileUploadService`/`FileDownloadService` của module `file` cho toàn bộ phần presigned URL/verify — không viết lại logic đó. Version được tính trong transaction của bước confirm, bảo vệ bằng `pg_try_advisory_xact_lock` (tái dùng `AdvisoryLockService` có sẵn) để tránh đụng version khi nhiều lần confirm chạy đồng thời cho cùng `(category, templateCode)`.
 
 **Tech Stack:** Java 21, Spring Boot 4.1, Spring Data JPA, PostgreSQL, MinIO, Liquibase, JUnit 5 + Mockito + AssertJ + Testcontainers.
 
@@ -171,11 +171,11 @@ git commit -m "Add DB schema for file template management (file_template_manager
 ### Task 2: Domain layer — `FileTemplate` entity, `FileTemplateRepository`, `FileTemplateNotFoundException`
 
 **Files:**
-- Create: `src/main/java/com/company/platform/template/domain/FileTemplate.java`
-- Create: `src/main/java/com/company/platform/template/domain/FileTemplateRepository.java`
-- Create: `src/main/java/com/company/platform/template/domain/FileTemplateNotFoundException.java`
-- Create: `src/main/java/com/company/platform/template/domain/TemplateVersionLockTimeoutException.java`
-- Test: `src/test/java/com/company/platform/template/domain/FileTemplateRepositoryIT.java`
+- Create: `src/main/java/com/vsp/file/template/domain/FileTemplate.java`
+- Create: `src/main/java/com/vsp/file/template/domain/FileTemplateRepository.java`
+- Create: `src/main/java/com/vsp/file/template/domain/FileTemplateNotFoundException.java`
+- Create: `src/main/java/com/vsp/file/template/domain/TemplateVersionLockTimeoutException.java`
+- Test: `src/test/java/com/vsp/file/template/domain/FileTemplateRepositoryIT.java`
 
 **Interfaces:**
 - Produces:
@@ -189,10 +189,10 @@ git commit -m "Add DB schema for file template management (file_template_manager
 
 - [x] **Step 1: Viết `FileTemplate` entity**
 
-`src/main/java/com/company/platform/template/domain/FileTemplate.java`:
+`src/main/java/com/vsp/file/template/domain/FileTemplate.java`:
 
 ```java
-package com.company.platform.template.domain;
+package com.vsp.file.template.domain;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -265,10 +265,10 @@ public class FileTemplate {
 
 - [x] **Step 2: Viết `FileTemplateRepository`**
 
-`src/main/java/com/company/platform/template/domain/FileTemplateRepository.java`:
+`src/main/java/com/vsp/file/template/domain/FileTemplateRepository.java`:
 
 ```java
-package com.company.platform.template.domain;
+package com.vsp.file.template.domain;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -293,10 +293,10 @@ public interface FileTemplateRepository extends JpaRepository<FileTemplate, UUID
 
 - [x] **Step 3: Viết 2 exception**
 
-`src/main/java/com/company/platform/template/domain/FileTemplateNotFoundException.java`:
+`src/main/java/com/vsp/file/template/domain/FileTemplateNotFoundException.java`:
 
 ```java
-package com.company.platform.template.domain;
+package com.vsp.file.template.domain;
 
 public class FileTemplateNotFoundException extends RuntimeException {
 
@@ -314,10 +314,10 @@ public class FileTemplateNotFoundException extends RuntimeException {
 }
 ```
 
-`src/main/java/com/company/platform/template/domain/TemplateVersionLockTimeoutException.java`:
+`src/main/java/com/vsp/file/template/domain/TemplateVersionLockTimeoutException.java`:
 
 ```java
-package com.company.platform.template.domain;
+package com.vsp.file.template.domain;
 
 public class TemplateVersionLockTimeoutException extends RuntimeException {
 
@@ -331,15 +331,15 @@ public class TemplateVersionLockTimeoutException extends RuntimeException {
 
 - [x] **Step 4: Viết integration test cho repository (Testcontainers Postgres)**
 
-`src/test/java/com/company/platform/template/domain/FileTemplateRepositoryIT.java`:
+`src/test/java/com/vsp/file/template/domain/FileTemplateRepositoryIT.java`:
 
 ```java
-package com.company.platform.template.domain;
+package com.vsp.file.template.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.company.platform.file.domain.FileAsset;
-import com.company.platform.file.domain.FileAssetRepository;
+import com.vsp.file.file.domain.FileAsset;
+import com.vsp.file.file.domain.FileAssetRepository;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -456,8 +456,8 @@ Expected: PASS (5 test).
 - [x] **Step 6: Commit**
 
 ```bash
-git add src/main/java/com/company/platform/template/domain/ \
-        src/test/java/com/company/platform/template/domain/
+git add src/main/java/com/vsp/file/template/domain/ \
+        src/test/java/com/vsp/file/template/domain/
 git commit -m "Add FileTemplate entity, repository and domain exceptions"
 ```
 
@@ -466,11 +466,11 @@ git commit -m "Add FileTemplate entity, repository and domain exceptions"
 ### Task 3: `FileTemplateService.initiateUpload` — quyền ADMIN + delegate sang `file` module
 
 **Files:**
-- Modify: `src/main/java/com/company/platform/shared/auth/ResourceType.java`
-- Create: `src/main/java/com/company/platform/template/application/InitiateTemplateUploadCommand.java`
-- Create: `src/main/java/com/company/platform/template/application/TemplateUploadInitiation.java`
-- Create: `src/main/java/com/company/platform/template/application/FileTemplateService.java`
-- Test: `src/test/java/com/company/platform/template/application/FileTemplateServiceTest.java`
+- Modify: `src/main/java/com/vsp/file/shared/auth/ResourceType.java`
+- Create: `src/main/java/com/vsp/file/template/application/InitiateTemplateUploadCommand.java`
+- Create: `src/main/java/com/vsp/file/template/application/TemplateUploadInitiation.java`
+- Create: `src/main/java/com/vsp/file/template/application/FileTemplateService.java`
+- Test: `src/test/java/com/vsp/file/template/application/FileTemplateServiceTest.java`
 
 **Interfaces:**
 - Consumes: `FileUploadService.initiateUpload(InitiateFileUploadCommand): FileUploadInitiation` (`file.application`), `AuditLogService.record(UUID, String, String, UUID, AuditResult)` (`shared.audit`), `AdvisoryLockService.tryLock(long): boolean` (`shared.lock`), `UserContext.userId()/roles()` (`shared.auth`).
@@ -482,10 +482,10 @@ git commit -m "Add FileTemplate entity, repository and domain exceptions"
 
 - [x] **Step 1: Thêm `ResourceType.FILE_TEMPLATE`**
 
-Modify `src/main/java/com/company/platform/shared/auth/ResourceType.java`:
+Modify `src/main/java/com/vsp/file/shared/auth/ResourceType.java`:
 
 ```java
-package com.company.platform.shared.auth;
+package com.vsp.file.shared.auth;
 
 public enum ResourceType {
   JOB,
@@ -498,10 +498,10 @@ public enum ResourceType {
 
 - [x] **Step 2: Viết command + result record**
 
-`src/main/java/com/company/platform/template/application/InitiateTemplateUploadCommand.java`:
+`src/main/java/com/vsp/file/template/application/InitiateTemplateUploadCommand.java`:
 
 ```java
-package com.company.platform.template.application;
+package com.vsp.file.template.application;
 
 public record InitiateTemplateUploadCommand(
     String category,
@@ -511,10 +511,10 @@ public record InitiateTemplateUploadCommand(
     long sizeBytes) {}
 ```
 
-`src/main/java/com/company/platform/template/application/TemplateUploadInitiation.java`:
+`src/main/java/com/vsp/file/template/application/TemplateUploadInitiation.java`:
 
 ```java
-package com.company.platform.template.application;
+package com.vsp.file.template.application;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -524,10 +524,10 @@ public record TemplateUploadInitiation(UUID fileAssetId, String uploadUrl, Insta
 
 - [x] **Step 3: Viết test trước (mock, chưa có class `FileTemplateService`)**
 
-`src/test/java/com/company/platform/template/application/FileTemplateServiceTest.java`:
+`src/test/java/com/vsp/file/template/application/FileTemplateServiceTest.java`:
 
 ```java
-package com.company.platform.template.application;
+package com.vsp.file.template.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -538,16 +538,16 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.company.platform.file.application.FileDownloadService;
-import com.company.platform.file.application.FileUploadInitiation;
-import com.company.platform.file.application.FileUploadService;
-import com.company.platform.file.application.InitiateFileUploadCommand;
-import com.company.platform.shared.audit.AuditLogService;
-import com.company.platform.shared.audit.AuditResult;
-import com.company.platform.shared.auth.AccessDeniedException;
-import com.company.platform.shared.auth.UserContext;
-import com.company.platform.shared.lock.AdvisoryLockService;
-import com.company.platform.template.domain.FileTemplateRepository;
+import com.vsp.file.file.application.FileDownloadService;
+import com.vsp.file.file.application.FileUploadInitiation;
+import com.vsp.file.file.application.FileUploadService;
+import com.vsp.file.file.application.InitiateFileUploadCommand;
+import com.vsp.file.shared.audit.AuditLogService;
+import com.vsp.file.shared.audit.AuditResult;
+import com.vsp.file.shared.auth.AccessDeniedException;
+import com.vsp.file.shared.auth.UserContext;
+import com.vsp.file.shared.lock.AdvisoryLockService;
+import com.vsp.file.template.domain.FileTemplateRepository;
 import java.time.Instant;
 import java.util.Set;
 import java.util.UUID;
@@ -627,22 +627,22 @@ Expected: FAIL biên dịch — không tìm thấy class `FileTemplateService`.
 
 - [x] **Step 5: Viết `FileTemplateService` (chỉ phần `initiateUpload` + hạ tầng dùng chung cho các task sau)**
 
-`src/main/java/com/company/platform/template/application/FileTemplateService.java`:
+`src/main/java/com/vsp/file/template/application/FileTemplateService.java`:
 
 ```java
-package com.company.platform.template.application;
+package com.vsp.file.template.application;
 
-import com.company.platform.file.application.FileDownloadService;
-import com.company.platform.file.application.FileUploadInitiation;
-import com.company.platform.file.application.FileUploadService;
-import com.company.platform.file.application.InitiateFileUploadCommand;
-import com.company.platform.shared.audit.AuditLogService;
-import com.company.platform.shared.audit.AuditResult;
-import com.company.platform.shared.auth.AccessDeniedException;
-import com.company.platform.shared.auth.ResourceType;
-import com.company.platform.shared.auth.UserContext;
-import com.company.platform.shared.lock.AdvisoryLockService;
-import com.company.platform.template.domain.FileTemplateRepository;
+import com.vsp.file.file.application.FileDownloadService;
+import com.vsp.file.file.application.FileUploadInitiation;
+import com.vsp.file.file.application.FileUploadService;
+import com.vsp.file.file.application.InitiateFileUploadCommand;
+import com.vsp.file.shared.audit.AuditLogService;
+import com.vsp.file.shared.audit.AuditResult;
+import com.vsp.file.shared.auth.AccessDeniedException;
+import com.vsp.file.shared.auth.ResourceType;
+import com.vsp.file.shared.auth.UserContext;
+import com.vsp.file.shared.lock.AdvisoryLockService;
+import com.vsp.file.template.domain.FileTemplateRepository;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.UUID;
@@ -742,9 +742,9 @@ Expected: PASS (2 test). Có thể có warning "unused field" cho `fileTemplateR
 - [x] **Step 7: Commit**
 
 ```bash
-git add src/main/java/com/company/platform/shared/auth/ResourceType.java \
-        src/main/java/com/company/platform/template/application/ \
-        src/test/java/com/company/platform/template/application/FileTemplateServiceTest.java
+git add src/main/java/com/vsp/file/shared/auth/ResourceType.java \
+        src/main/java/com/vsp/file/template/application/ \
+        src/test/java/com/vsp/file/template/application/FileTemplateServiceTest.java
 git commit -m "Add FileTemplateService.initiateUpload with ADMIN-only access check + audit"
 ```
 
@@ -753,9 +753,9 @@ git commit -m "Add FileTemplateService.initiateUpload with ADMIN-only access che
 ### Task 4: `FileTemplateService.confirmUpload` — version tự tăng, khoá advisory lock
 
 **Files:**
-- Create: `src/main/java/com/company/platform/template/application/ConfirmTemplateUploadCommand.java`
-- Modify: `src/main/java/com/company/platform/template/application/FileTemplateService.java`
-- Test: `src/test/java/com/company/platform/template/application/FileTemplateServiceIT.java`
+- Create: `src/main/java/com/vsp/file/template/application/ConfirmTemplateUploadCommand.java`
+- Modify: `src/main/java/com/vsp/file/template/application/FileTemplateService.java`
+- Test: `src/test/java/com/vsp/file/template/application/FileTemplateServiceIT.java`
 
 **Interfaces:**
 - Consumes: `FileUploadService.confirmUpload(UUID, String): FileAsset` (`file.application`), `FileAsset.getOwnerId()/getId()` (`file.domain`).
@@ -763,10 +763,10 @@ git commit -m "Add FileTemplateService.initiateUpload with ADMIN-only access che
 
 - [x] **Step 1: Viết command record**
 
-`src/main/java/com/company/platform/template/application/ConfirmTemplateUploadCommand.java`:
+`src/main/java/com/vsp/file/template/application/ConfirmTemplateUploadCommand.java`:
 
 ```java
-package com.company.platform.template.application;
+package com.vsp.file.template.application;
 
 import java.util.UUID;
 
@@ -776,17 +776,17 @@ public record ConfirmTemplateUploadCommand(
 
 - [x] **Step 2: Viết integration test trước (Testcontainers Postgres + MinIO)**
 
-`src/test/java/com/company/platform/template/application/FileTemplateServiceIT.java`:
+`src/test/java/com/vsp/file/template/application/FileTemplateServiceIT.java`:
 
 ```java
-package com.company.platform.template.application;
+package com.vsp.file.template.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.company.platform.shared.auth.AccessDeniedException;
-import com.company.platform.shared.auth.UserContext;
-import com.company.platform.template.domain.FileTemplate;
+import com.vsp.file.shared.auth.AccessDeniedException;
+import com.vsp.file.shared.auth.UserContext;
+import com.vsp.file.template.domain.FileTemplate;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -936,12 +936,12 @@ Expected: FAIL biên dịch — không tìm thấy method `FileTemplateService.c
 
 - [x] **Step 4: Thêm `confirmUpload` + `acquireVersionLock` vào `FileTemplateService`**
 
-Modify `src/main/java/com/company/platform/template/application/FileTemplateService.java` — thêm import và method:
+Modify `src/main/java/com/vsp/file/template/application/FileTemplateService.java` — thêm import và method:
 
 ```java
-import com.company.platform.file.domain.FileAsset;
-import com.company.platform.template.domain.FileTemplate;
-import com.company.platform.template.domain.TemplateVersionLockTimeoutException;
+import com.vsp.file.file.domain.FileAsset;
+import com.vsp.file.template.domain.FileTemplate;
+import com.vsp.file.template.domain.TemplateVersionLockTimeoutException;
 ```
 
 Thêm hằng số (cạnh `ACTION_UPLOAD_INITIATE`):
@@ -1016,8 +1016,8 @@ Expected: PASS (4 test) — bao gồm test race condition với 5 thread đồng
 - [x] **Step 6: Commit**
 
 ```bash
-git add src/main/java/com/company/platform/template/application/ \
-        src/test/java/com/company/platform/template/application/FileTemplateServiceIT.java
+git add src/main/java/com/vsp/file/template/application/ \
+        src/test/java/com/vsp/file/template/application/FileTemplateServiceIT.java
 git commit -m "Add FileTemplateService.confirmUpload with advisory-lock-protected version numbering"
 ```
 
@@ -1026,8 +1026,8 @@ git commit -m "Add FileTemplateService.confirmUpload with advisory-lock-protecte
 ### Task 5: `FileTemplateService.generateDownloadUrl` — mặc định latest, có audit
 
 **Files:**
-- Modify: `src/main/java/com/company/platform/template/application/FileTemplateService.java`
-- Modify: `src/test/java/com/company/platform/template/application/FileTemplateServiceTest.java`
+- Modify: `src/main/java/com/vsp/file/template/application/FileTemplateService.java`
+- Modify: `src/test/java/com/vsp/file/template/application/FileTemplateServiceTest.java`
 
 **Interfaces:**
 - Consumes: `FileDownloadService.generateDownloadUrl(UUID): FileDownloadResult` (`file.application`), `FileTemplateRepository.findFirstByCategoryAndTemplateCodeAndDeletedAtIsNullOrderByVersionDesc`/`findFirstByCategoryAndTemplateCodeAndVersionAndDeletedAtIsNull` (Task 2).
@@ -1035,12 +1035,12 @@ git commit -m "Add FileTemplateService.confirmUpload with advisory-lock-protecte
 
 - [x] **Step 1: Thêm test cho `generateDownloadUrl` (mock)**
 
-Modify `src/test/java/com/company/platform/template/application/FileTemplateServiceTest.java` — thêm import và test:
+Modify `src/test/java/com/vsp/file/template/application/FileTemplateServiceTest.java` — thêm import và test:
 
 ```java
-import com.company.platform.file.application.FileDownloadResult;
-import com.company.platform.template.domain.FileTemplate;
-import com.company.platform.template.domain.FileTemplateNotFoundException;
+import com.vsp.file.file.application.FileDownloadResult;
+import com.vsp.file.template.domain.FileTemplate;
+import com.vsp.file.template.domain.FileTemplateNotFoundException;
 import java.util.Optional;
 ```
 
@@ -1109,11 +1109,11 @@ Expected: FAIL biên dịch — không tìm thấy method `FileTemplateService.g
 
 - [x] **Step 3: Thêm method vào `FileTemplateService`**
 
-Modify `src/main/java/com/company/platform/template/application/FileTemplateService.java` — thêm import và hằng số:
+Modify `src/main/java/com/vsp/file/template/application/FileTemplateService.java` — thêm import và hằng số:
 
 ```java
-import com.company.platform.file.application.FileDownloadResult;
-import com.company.platform.template.domain.FileTemplateNotFoundException;
+import com.vsp.file.file.application.FileDownloadResult;
+import com.vsp.file.template.domain.FileTemplateNotFoundException;
 ```
 
 ```java
@@ -1156,8 +1156,8 @@ Expected: PASS (5 test).
 - [x] **Step 5: Commit**
 
 ```bash
-git add src/main/java/com/company/platform/template/application/FileTemplateService.java \
-        src/test/java/com/company/platform/template/application/FileTemplateServiceTest.java
+git add src/main/java/com/vsp/file/template/application/FileTemplateService.java \
+        src/test/java/com/vsp/file/template/application/FileTemplateServiceTest.java
 git commit -m "Add FileTemplateService.generateDownloadUrl with latest/specific version lookup"
 ```
 
@@ -1166,14 +1166,14 @@ git commit -m "Add FileTemplateService.generateDownloadUrl with latest/specific 
 ### Task 6: API layer — `FileTemplateController`, DTO, exception handler
 
 **Files:**
-- Create: `src/main/java/com/company/platform/template/api/InitiateTemplateUploadRequest.java`
-- Create: `src/main/java/com/company/platform/template/api/ConfirmTemplateUploadRequest.java`
-- Create: `src/main/java/com/company/platform/template/api/TemplateUploadInitiationResponse.java`
-- Create: `src/main/java/com/company/platform/template/api/FileTemplateResponse.java`
-- Create: `src/main/java/com/company/platform/template/api/TemplateDownloadUrlResponse.java`
-- Create: `src/main/java/com/company/platform/template/api/TemplateApiExceptionHandler.java`
-- Create: `src/main/java/com/company/platform/template/api/FileTemplateController.java`
-- Test: `src/test/java/com/company/platform/template/api/FileTemplateControllerTest.java`
+- Create: `src/main/java/com/vsp/file/template/api/InitiateTemplateUploadRequest.java`
+- Create: `src/main/java/com/vsp/file/template/api/ConfirmTemplateUploadRequest.java`
+- Create: `src/main/java/com/vsp/file/template/api/TemplateUploadInitiationResponse.java`
+- Create: `src/main/java/com/vsp/file/template/api/FileTemplateResponse.java`
+- Create: `src/main/java/com/vsp/file/template/api/TemplateDownloadUrlResponse.java`
+- Create: `src/main/java/com/vsp/file/template/api/TemplateApiExceptionHandler.java`
+- Create: `src/main/java/com/vsp/file/template/api/FileTemplateController.java`
+- Test: `src/test/java/com/vsp/file/template/api/FileTemplateControllerTest.java`
 
 **Interfaces:**
 - Consumes: `FileTemplateService.initiateUpload/confirmUpload/generateDownloadUrl` (Task 3/4/5), `UserContext` (`shared.auth`).
@@ -1181,10 +1181,10 @@ git commit -m "Add FileTemplateService.generateDownloadUrl with latest/specific 
 
 - [x] **Step 1: Viết DTO request/response**
 
-`src/main/java/com/company/platform/template/api/InitiateTemplateUploadRequest.java`:
+`src/main/java/com/vsp/file/template/api/InitiateTemplateUploadRequest.java`:
 
 ```java
-package com.company.platform.template.api;
+package com.vsp.file.template.api;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
@@ -1204,10 +1204,10 @@ public record InitiateTemplateUploadRequest(
     @Schema(description = "Kích thước file (bytes).", example = "20480") @Positive long sizeBytes) {}
 ```
 
-`src/main/java/com/company/platform/template/api/ConfirmTemplateUploadRequest.java`:
+`src/main/java/com/vsp/file/template/api/ConfirmTemplateUploadRequest.java`:
 
 ```java
-package com.company.platform.template.api;
+package com.vsp.file.template.api;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
@@ -1229,12 +1229,12 @@ public record ConfirmTemplateUploadRequest(
         String description) {}
 ```
 
-`src/main/java/com/company/platform/template/api/TemplateUploadInitiationResponse.java`:
+`src/main/java/com/vsp/file/template/api/TemplateUploadInitiationResponse.java`:
 
 ```java
-package com.company.platform.template.api;
+package com.vsp.file.template.api;
 
-import com.company.platform.template.application.TemplateUploadInitiation;
+import com.vsp.file.template.application.TemplateUploadInitiation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.UUID;
@@ -1251,12 +1251,12 @@ public record TemplateUploadInitiationResponse(
 }
 ```
 
-`src/main/java/com/company/platform/template/api/FileTemplateResponse.java`:
+`src/main/java/com/vsp/file/template/api/FileTemplateResponse.java`:
 
 ```java
-package com.company.platform.template.api;
+package com.vsp.file.template.api;
 
-import com.company.platform.template.domain.FileTemplate;
+import com.vsp.file.template.domain.FileTemplate;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.UUID;
@@ -1282,12 +1282,12 @@ public record FileTemplateResponse(
 }
 ```
 
-`src/main/java/com/company/platform/template/api/TemplateDownloadUrlResponse.java`:
+`src/main/java/com/vsp/file/template/api/TemplateDownloadUrlResponse.java`:
 
 ```java
-package com.company.platform.template.api;
+package com.vsp.file.template.api;
 
-import com.company.platform.file.application.FileDownloadResult;
+import com.vsp.file.file.application.FileDownloadResult;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 
@@ -1303,19 +1303,19 @@ public record TemplateDownloadUrlResponse(
 
 - [x] **Step 2: Viết `TemplateApiExceptionHandler`**
 
-`src/main/java/com/company/platform/template/api/TemplateApiExceptionHandler.java`:
+`src/main/java/com/vsp/file/template/api/TemplateApiExceptionHandler.java`:
 
 ```java
-package com.company.platform.template.api;
+package com.vsp.file.template.api;
 
-import com.company.platform.file.domain.FileAssetNotFoundException;
-import com.company.platform.file.domain.FileCategoryNotFoundException;
-import com.company.platform.file.domain.FileNotAvailableForDownloadException;
-import com.company.platform.file.domain.FileValidationException;
-import com.company.platform.file.domain.FileVerificationFailedException;
-import com.company.platform.file.domain.InvalidFileAssetStateException;
-import com.company.platform.template.domain.FileTemplateNotFoundException;
-import com.company.platform.template.domain.TemplateVersionLockTimeoutException;
+import com.vsp.file.file.domain.FileAssetNotFoundException;
+import com.vsp.file.file.domain.FileCategoryNotFoundException;
+import com.vsp.file.file.domain.FileNotAvailableForDownloadException;
+import com.vsp.file.file.domain.FileValidationException;
+import com.vsp.file.file.domain.FileVerificationFailedException;
+import com.vsp.file.file.domain.InvalidFileAssetStateException;
+import com.vsp.file.template.domain.FileTemplateNotFoundException;
+import com.vsp.file.template.domain.TemplateVersionLockTimeoutException;
 import java.time.Instant;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -1324,10 +1324,10 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /**
  * Xử lý riêng cho package template.api — FileApiExceptionHandler chỉ scope basePackages =
- * "com.company.platform.file.api" nên không bắt được exception ném ra từ file module khi nó được
+ * "com.vsp.file.file.api" nên không bắt được exception ném ra từ file module khi nó được
  * gọi xuyên qua FileTemplateController (initiate/confirm đều delegate sang FileUploadService).
  */
-@RestControllerAdvice(basePackages = "com.company.platform.template.api")
+@RestControllerAdvice(basePackages = "com.vsp.file.template.api")
 public class TemplateApiExceptionHandler {
 
   @ExceptionHandler(FileTemplateNotFoundException.class)
@@ -1381,18 +1381,18 @@ public class TemplateApiExceptionHandler {
 
 - [x] **Step 3: Viết `FileTemplateController`**
 
-`src/main/java/com/company/platform/template/api/FileTemplateController.java`:
+`src/main/java/com/vsp/file/template/api/FileTemplateController.java`:
 
 ```java
-package com.company.platform.template.api;
+package com.vsp.file.template.api;
 
-import com.company.platform.file.application.FileDownloadResult;
-import com.company.platform.shared.auth.UserContext;
-import com.company.platform.template.application.ConfirmTemplateUploadCommand;
-import com.company.platform.template.application.FileTemplateService;
-import com.company.platform.template.application.InitiateTemplateUploadCommand;
-import com.company.platform.template.application.TemplateUploadInitiation;
-import com.company.platform.template.domain.FileTemplate;
+import com.vsp.file.file.application.FileDownloadResult;
+import com.vsp.file.shared.auth.UserContext;
+import com.vsp.file.template.application.ConfirmTemplateUploadCommand;
+import com.vsp.file.template.application.FileTemplateService;
+import com.vsp.file.template.application.InitiateTemplateUploadCommand;
+import com.vsp.file.template.application.TemplateUploadInitiation;
+import com.vsp.file.template.domain.FileTemplate;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -1473,10 +1473,10 @@ public class FileTemplateController {
 
 - [x] **Step 4: Viết `@WebMvcTest`**
 
-`src/test/java/com/company/platform/template/api/FileTemplateControllerTest.java`:
+`src/test/java/com/vsp/file/template/api/FileTemplateControllerTest.java`:
 
 ```java
-package com.company.platform.template.api;
+package com.vsp.file.template.api;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
@@ -1484,12 +1484,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.company.platform.shared.auth.AccessDeniedException;
-import com.company.platform.shared.auth.ResourceType;
-import com.company.platform.shared.auth.UserContextConfig;
-import com.company.platform.template.application.FileTemplateService;
-import com.company.platform.template.application.TemplateUploadInitiation;
-import com.company.platform.template.domain.FileTemplateNotFoundException;
+import com.vsp.file.shared.auth.AccessDeniedException;
+import com.vsp.file.shared.auth.ResourceType;
+import com.vsp.file.shared.auth.UserContextConfig;
+import com.vsp.file.template.application.FileTemplateService;
+import com.vsp.file.template.application.TemplateUploadInitiation;
+import com.vsp.file.template.domain.FileTemplateNotFoundException;
 import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -1601,8 +1601,8 @@ Expected: PASS (5 test).
 - [x] **Step 6: Commit**
 
 ```bash
-git add src/main/java/com/company/platform/template/api/ \
-        src/test/java/com/company/platform/template/api/FileTemplateControllerTest.java
+git add src/main/java/com/vsp/file/template/api/ \
+        src/test/java/com/vsp/file/template/api/FileTemplateControllerTest.java
 git commit -m "Add FileTemplateController with initiate/confirm upload and download-url endpoints"
 ```
 
@@ -1611,17 +1611,17 @@ git commit -m "Add FileTemplateController with initiate/confirm upload and downl
 ### Task 7: End-to-end integration test (Testcontainers, toàn bộ flow HTTP)
 
 **Files:**
-- Test: `src/test/java/com/company/platform/template/api/FileTemplateEndToEndIT.java`
+- Test: `src/test/java/com/vsp/file/template/api/FileTemplateEndToEndIT.java`
 
 **Interfaces:**
 - Consumes: toàn bộ `FileTemplateController` (Task 6) qua HTTP thật (MockMvc) + MinIO thật cho PUT/GET nội dung file.
 
 - [x] **Step 1: Viết test**
 
-`src/test/java/com/company/platform/template/api/FileTemplateEndToEndIT.java`:
+`src/test/java/com/vsp/file/template/api/FileTemplateEndToEndIT.java`:
 
 ```java
-package com.company.platform.template.api;
+package com.vsp.file.template.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -1826,7 +1826,7 @@ Expected: PASS (1 test, verify toàn bộ chuỗi HTTP + DB + MinIO).
 - [x] **Step 3: Commit**
 
 ```bash
-git add src/test/java/com/company/platform/template/api/FileTemplateEndToEndIT.java
+git add src/test/java/com/vsp/file/template/api/FileTemplateEndToEndIT.java
 git commit -m "Add end-to-end IT for file template upload/download flow"
 ```
 

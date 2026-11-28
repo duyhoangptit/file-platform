@@ -14,7 +14,7 @@ presigned URL.
 
 ## 2. Vị trí module
 
-Module mới `com.company.platform.template`, ngang hàng `file/`, `job/`, `export/`,
+Module mới `com.vsp.file.template`, ngang hàng `file/`, `job/`, `export/`,
 `import_/` — gọi vào public API (`application`/`domain`) của `file` module, không tự
 viết lại logic presigned URL/verify:
 
