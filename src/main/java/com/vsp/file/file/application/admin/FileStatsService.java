@@ -30,11 +30,6 @@ public class FileStatsService {
 
   @Autowired
   public FileStatsService(
-      FileAssetAdminQueryRepository repository, AdminProperties adminProperties) {
-    this(repository, adminProperties, Clock.systemUTC());
-  }
-
-  FileStatsService(
       FileAssetAdminQueryRepository repository, AdminProperties adminProperties, Clock clock) {
     this.repository = repository;
     this.adminProperties = adminProperties;

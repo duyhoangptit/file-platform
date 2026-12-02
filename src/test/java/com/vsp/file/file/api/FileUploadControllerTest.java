@@ -104,7 +104,8 @@ class FileUploadControllerTest {
                 "USER",
                 userId,
                 userId,
-                null));
+                null,
+                Instant.now()));
 
     mockMvc
         .perform(

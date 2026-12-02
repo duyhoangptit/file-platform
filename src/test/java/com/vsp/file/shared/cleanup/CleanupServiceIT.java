@@ -205,7 +205,8 @@ class CleanupServiceIT {
             "USER",
             UUID.randomUUID(),
             UUID.randomUUID(),
-            expiresAt);
+            expiresAt,
+            Instant.now());
     fileAssetRepository.save(fileAsset);
     // FileAsset luôn khởi tạo storage_status = UPLOADING (mục 5 design doc) — set thẳng CLEAN
     // qua SQL cho gọn, bỏ qua luồng CAS UPLOADING->UPLOADED_DMZ->CLEAN thật (cần MinIO thật để

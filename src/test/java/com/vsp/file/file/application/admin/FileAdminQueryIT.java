@@ -217,7 +217,8 @@ class FileAdminQueryIT {
             "USER",
             UUID.randomUUID(),
             UUID.randomUUID(),
-            null);
+            null,
+            Instant.now());
     assetRepository.save(asset);
     Instant now = Instant.now();
     // cửa sổ hẹp 2 phút: lệch múi giờ (VD +07) sẽ đẩy dòng ra ngoài

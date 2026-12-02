@@ -161,7 +161,8 @@ class FileMultipartUploadControllerTest {
                 "USER",
                 USER_ID,
                 USER_ID,
-                null));
+                null,
+                Instant.now()));
 
     mockMvc
         .perform(

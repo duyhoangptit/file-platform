@@ -88,7 +88,8 @@ public class FileCategory {
       Long maxSizeBytes,
       Integer retentionDays,
       boolean clearRetention,
-      UUID actorId) {
+      UUID actorId,
+      Instant now) {
     if (requireVirusScan != null) {
       this.requireVirusScan = requireVirusScan;
     }
@@ -104,6 +105,6 @@ public class FileCategory {
       this.retentionDays = retentionDays;
     }
     this.updatedBy = actorId;
-    this.updatedAt = Instant.now();
+    this.updatedAt = now;
   }
 }

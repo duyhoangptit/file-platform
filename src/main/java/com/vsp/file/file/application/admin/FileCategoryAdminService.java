@@ -9,6 +9,7 @@ import com.vsp.file.shared.audit.AuditLogService;
 import com.vsp.file.shared.audit.AuditResourceIds;
 import com.vsp.file.shared.audit.AuditResult;
 import com.vsp.file.shared.audit.FileAuditActions;
+import java.time.Clock;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -32,6 +33,7 @@ public class FileCategoryAdminService {
   private static final Pattern MIME =
       Pattern.compile("^[a-z0-9][a-z0-9!#$&^_.+-]*/[a-z0-9][a-z0-9!#$&^_.+-]*$");
 
+  private final Clock clock;
   private final FileCategoryRepository repository;
   private final AuditLogService auditLogService;
   private final VirusScanSettingsService virusScanSettingsService;
@@ -39,10 +41,12 @@ public class FileCategoryAdminService {
   public FileCategoryAdminService(
       FileCategoryRepository repository,
       AuditLogService auditLogService,
-      VirusScanSettingsService virusScanSettingsService) {
+      VirusScanSettingsService virusScanSettingsService,
+      Clock clock) {
     this.repository = repository;
     this.auditLogService = auditLogService;
     this.virusScanSettingsService = virusScanSettingsService;
+    this.clock = clock;
   }
 
   @Transactional(readOnly = true)
@@ -86,7 +90,8 @@ public class FileCategoryAdminService {
         cmd.maxSizeBytes(),
         cmd.retentionDays(),
         cmd.retentionDaysPresent() && cmd.retentionDays() == null,
-        actorId);
+        actorId,
+        clock.instant());
     FileCategory saved = repository.saveAndFlush(category);
     auditLogService.record(
         actorId,

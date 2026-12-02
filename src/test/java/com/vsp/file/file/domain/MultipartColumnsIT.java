@@ -2,6 +2,7 @@ package com.vsp.file.file.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -67,15 +68,16 @@ class MultipartColumnsIT {
             "USER",
             UUID.randomUUID(),
             UUID.randomUUID(),
-            null);
-    asset.attachMultipartUpload("upload-abc-123");
+            null,
+            Instant.now());
+    asset.attachMultipartUpload("upload-abc-123", Instant.now());
     assetRepository.save(asset);
 
     assertThat(assetRepository.findById(asset.getId()).orElseThrow().getMultipartUploadId())
         .isEqualTo("upload-abc-123");
 
     FileAsset reloaded = assetRepository.findById(asset.getId()).orElseThrow();
-    reloaded.clearMultipartUpload();
+    reloaded.clearMultipartUpload(Instant.now());
     assetRepository.save(reloaded);
 
     assertThat(assetRepository.findById(asset.getId()).orElseThrow().getMultipartUploadId())

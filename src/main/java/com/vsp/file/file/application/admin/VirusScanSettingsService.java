@@ -9,6 +9,7 @@ import com.vsp.file.shared.audit.AuditLogService;
 import com.vsp.file.shared.audit.AuditResourceIds;
 import com.vsp.file.shared.audit.AuditResult;
 import com.vsp.file.shared.audit.FileAuditActions;
+import java.time.Clock;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.data.domain.Sort;
@@ -24,6 +25,7 @@ public class VirusScanSettingsService {
 
   static final boolean ENGINE_INTEGRATED = false;
 
+  private final Clock clock;
   private final FilePlatformSettingRepository settingRepository;
   private final FileCategoryRepository categoryRepository;
   private final AuditLogService auditLogService;
@@ -31,10 +33,12 @@ public class VirusScanSettingsService {
   public VirusScanSettingsService(
       FilePlatformSettingRepository settingRepository,
       FileCategoryRepository categoryRepository,
-      AuditLogService auditLogService) {
+      AuditLogService auditLogService,
+      Clock clock) {
     this.settingRepository = settingRepository;
     this.categoryRepository = categoryRepository;
     this.auditLogService = auditLogService;
+    this.clock = clock;
   }
 
   @Transactional(readOnly = true)
@@ -61,7 +65,7 @@ public class VirusScanSettingsService {
     if (old == enabled) {
       return toOverview(setting);
     }
-    setting.update(enabled, actorId);
+    setting.update(enabled, actorId, clock.instant());
     FilePlatformSetting saved = settingRepository.saveAndFlush(setting);
     auditLogService.record(
         actorId,

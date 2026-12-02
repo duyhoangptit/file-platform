@@ -120,3 +120,13 @@ app:
 # messaging.provider chọn adapter cho JobEventPublisher/Consumer (mục 6.2 design doc).
 # Mặc định postgres (LISTEN/NOTIFY trên chính DB của service, không cần broker); "none" = chỉ dùng
 # JobFallbackPoller. Message chỉ là wake-up signal, DB luôn là source of truth.
+
+vsp:
+  clock:
+    # Follow the VSP system clock owned by vsp-catalog-service (time travel for tests): file/audit timestamps,
+    # retention and its cleanup. Presigned URLs, the Job subsystem and rate limits stay on real time.
+    # NEVER true in production (startup refused with profile prod/production).
+    follow-enabled: ${VSP_CLOCK_FOLLOW_ENABLED:false}
+    redis-key: vsp:clock:override
+    topic: vsp:clock
+    resync-interval: 60s

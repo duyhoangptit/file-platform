@@ -1,5 +1,6 @@
 package com.vsp.file.shared.audit;
 
+import java.time.Clock;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -10,9 +11,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class AuditLogService {
 
   private final AuditLogRepository auditLogRepository;
+  private final Clock clock;
 
-  public AuditLogService(AuditLogRepository auditLogRepository) {
+  public AuditLogService(AuditLogRepository auditLogRepository, Clock clock) {
     this.auditLogRepository = auditLogRepository;
+    this.clock = clock;
   }
 
   public void record(
@@ -29,7 +32,7 @@ public class AuditLogService {
       Map<String, Object> metadata,
       AuditResult result) {
     auditLogRepository.save(
-        new AuditLog(actorId, action, resourceType, resourceId, metadata, result));
+        new AuditLog(actorId, action, resourceType, resourceId, metadata, result, clock.instant()));
   }
 
   /**
@@ -54,6 +57,7 @@ public class AuditLogService {
   @Transactional(propagation = Propagation.REQUIRES_NEW)
   public void recordIndependently(
       UUID actorId, String action, String resourceType, UUID resourceId, AuditResult result) {
-    auditLogRepository.save(new AuditLog(actorId, action, resourceType, resourceId, null, result));
+    auditLogRepository.save(
+        new AuditLog(actorId, action, resourceType, resourceId, null, result, clock.instant()));
   }
 }

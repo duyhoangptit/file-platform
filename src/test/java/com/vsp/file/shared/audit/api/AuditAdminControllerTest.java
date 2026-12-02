@@ -25,6 +25,7 @@ import com.vsp.file.shared.pagination.PageSlice;
 import com.vsp.file.shared.security.AdminActor;
 import com.vsp.file.shared.security.FilePermissions;
 import com.vsp.file.shared.security.SecurityConfig;
+import com.vsp.file.shared.time.ClockConfig;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -40,7 +41,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 @WebMvcTest(AuditAdminController.class)
-@Import({SecurityConfig.class, AdminActor.class})
+@Import({SecurityConfig.class, AdminActor.class, ClockConfig.class})
 class AuditAdminControllerTest {
 
   @Autowired private MockMvc mockMvc;

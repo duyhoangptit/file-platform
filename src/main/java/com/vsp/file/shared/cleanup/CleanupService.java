@@ -7,6 +7,7 @@ import com.vsp.file.file.domain.FileCategoryRepository;
 import com.vsp.file.file.storage.multipart.MultipartStorageService;
 import com.vsp.file.job.domain.JobRepository;
 import com.vsp.file.shared.lock.AdvisoryLockService;
+import java.time.Clock;
 import java.time.Instant;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Service;
@@ -25,6 +26,7 @@ public class CleanupService {
   // Hằng số riêng cho cleanup job — chưa dùng advisory lock ở đâu khác trong hệ thống.
   private static final long CLEANUP_LOCK_KEY = 725817L;
 
+  private final Clock clock;
   private final FileCategoryRepository fileCategoryRepository;
   private final FileAssetRepository fileAssetRepository;
   private final JobRepository jobRepository;
@@ -38,13 +40,15 @@ public class CleanupService {
       JobRepository jobRepository,
       MultipartStorageService multipartStorageService,
       AdvisoryLockService advisoryLockService,
-      CleanupProperties properties) {
+      CleanupProperties properties,
+      Clock clock) {
     this.fileCategoryRepository = fileCategoryRepository;
     this.fileAssetRepository = fileAssetRepository;
     this.jobRepository = jobRepository;
     this.multipartStorageService = multipartStorageService;
     this.advisoryLockService = advisoryLockService;
     this.properties = properties;
+    this.clock = clock;
   }
 
   @Transactional
@@ -62,7 +66,7 @@ public class CleanupService {
   // đã upload, rồi soft-delete metadata + xoá multipart_upload_id. Nếu abort ném lỗi (upload đã
   // biến mất phía storage) vẫn dọn metadata bên dưới — không để dòng kẹt UPLOADING mãi.
   private void abortStaleMultipartUploads() {
-    Instant threshold = Instant.now().minus(properties.multipartUploadTimeout());
+    Instant threshold = clock.instant().minus(properties.multipartUploadTimeout());
     for (FileAsset asset :
         fileAssetRepository.findStaleMultipartUploads(threshold, properties.batchSize())) {
       try {
@@ -71,7 +75,7 @@ public class CleanupService {
       } catch (RuntimeException e) {
         // upload đã biến mất phía storage — bỏ qua, vẫn dọn metadata bên dưới.
       }
-      Instant now = Instant.now();
+      Instant now = clock.instant();
       fileAssetRepository.softDelete(asset.getId(), now);
       fileAssetRepository.clearMultipartUploadId(asset.getId(), now);
     }
@@ -80,12 +84,13 @@ public class CleanupService {
   // Mỗi category chỉ xử lý tối đa batchSize dòng/lần gọi — bounded, phần tồn đọng được dọn
   // tiếp ở tick sau, tự hội tụ theo thời gian thay vì loop-tới-hết trong 1 transaction.
   private void cleanupExpiredFileAssets() {
-    Instant now = Instant.now();
+    Instant now = clock.instant();
     for (FileCategory category : fileCategoryRepository.findAllByRetentionDaysIsNotNull()) {
       fileAssetRepository.softDeleteExpiredBatch(category.getCode(), now, properties.batchSize());
     }
   }
 
+  // Job subsystem runs on real time (claim/heartbeat), so its expiry does too.
   private void expireDoneJobs() {
     Instant now = Instant.now();
     Instant threshold = now.minus(properties.jobDoneRetention());

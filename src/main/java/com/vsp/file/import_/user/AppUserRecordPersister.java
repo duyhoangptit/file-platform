@@ -1,6 +1,7 @@
 package com.vsp.file.import_.user;
 
 import com.vsp.file.import_.RecordPersister;
+import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
@@ -10,9 +11,11 @@ import org.springframework.transaction.annotation.Transactional;
 class AppUserRecordPersister implements RecordPersister<UserImportRecord> {
 
   private final AppUserWriteRepository appUserWriteRepository;
+  private final Clock clock;
 
-  AppUserRecordPersister(AppUserWriteRepository appUserWriteRepository) {
+  AppUserRecordPersister(AppUserWriteRepository appUserWriteRepository, Clock clock) {
     this.appUserWriteRepository = appUserWriteRepository;
+    this.clock = clock;
   }
 
   // 1 transaction / batch (không phải toàn file, không phải từng dòng) — mục 6.4 design doc /
@@ -33,6 +36,7 @@ class AppUserRecordPersister implements RecordPersister<UserImportRecord> {
         record.status(),
         record.role(),
         record.country(),
-        record.city());
+        record.city(),
+        clock.instant());
   }
 }

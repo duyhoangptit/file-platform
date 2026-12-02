@@ -51,7 +51,8 @@ public class AuditLog {
       String resourceType,
       UUID resourceId,
       Map<String, Object> metadata,
-      AuditResult result) {
+      AuditResult result,
+      Instant now) {
     this.id = UUID.randomUUID();
     this.actorId = actorId;
     this.action = action;
@@ -59,6 +60,6 @@ public class AuditLog {
     this.resourceId = resourceId;
     this.metadata = metadata;
     this.result = result;
-    this.createdAt = Instant.now();
+    this.createdAt = now;
   }
 }

@@ -3,6 +3,7 @@ package com.vsp.file.file.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -56,10 +57,10 @@ class AdminSchemaIT {
     FileCategory second = categoryRepository.findById(code).orElseThrow();
     UUID actor = UUID.randomUUID();
 
-    first.applyAdminUpdate(true, null, null, null, false, actor);
+    first.applyAdminUpdate(true, null, null, null, false, actor, Instant.now());
     categoryRepository.save(first);
 
-    second.applyAdminUpdate(null, null, 2000L, null, false, actor);
+    second.applyAdminUpdate(null, null, 2000L, null, false, actor, Instant.now());
     assertThatThrownBy(() -> categoryRepository.save(second))
         .isInstanceOf(ObjectOptimisticLockingFailureException.class);
 
@@ -76,7 +77,7 @@ class AdminSchemaIT {
     categoryRepository.save(
         new FileCategory(code, "adm-bucket", List.of("text/csv"), 1000L, false, false, 7, null));
     FileCategory loaded = categoryRepository.findById(code).orElseThrow();
-    loaded.applyAdminUpdate(null, null, null, null, true, UUID.randomUUID());
+    loaded.applyAdminUpdate(null, null, null, null, true, UUID.randomUUID(), Instant.now());
     categoryRepository.save(loaded);
     assertThat(categoryRepository.findById(code).orElseThrow().getRetentionDays()).isNull();
   }

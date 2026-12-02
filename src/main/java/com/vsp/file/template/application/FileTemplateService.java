@@ -17,6 +17,7 @@ import com.vsp.file.template.domain.FileTemplateNotFoundException;
 import com.vsp.file.template.domain.FileTemplateRepository;
 import com.vsp.file.template.domain.TemplateVersionLockTimeoutException;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -46,6 +47,7 @@ public class FileTemplateService {
   private static final int LOCK_MAX_ATTEMPTS = 20;
   private static final Duration LOCK_RETRY_DELAY = Duration.ofMillis(25);
 
+  private final Clock clock;
   private final FileTemplateRepository fileTemplateRepository;
   private final FileUploadService fileUploadService;
   private final FileDownloadService fileDownloadService;
@@ -57,12 +59,14 @@ public class FileTemplateService {
       FileUploadService fileUploadService,
       FileDownloadService fileDownloadService,
       AdvisoryLockService advisoryLockService,
-      AuditLogService auditLogService) {
+      AuditLogService auditLogService,
+      Clock clock) {
     this.fileTemplateRepository = fileTemplateRepository;
     this.fileUploadService = fileUploadService;
     this.fileDownloadService = fileDownloadService;
     this.advisoryLockService = advisoryLockService;
     this.auditLogService = auditLogService;
+    this.clock = clock;
   }
 
   @Transactional
@@ -113,7 +117,8 @@ public class FileTemplateService {
             nextVersion,
             fileAsset.getId(),
             command.description(),
-            user.userId());
+            user.userId(),
+            clock.instant());
     return fileTemplateRepository.save(fileTemplate);
   }
 

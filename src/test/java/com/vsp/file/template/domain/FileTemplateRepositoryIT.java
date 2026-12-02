@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.vsp.file.file.domain.FileAsset;
 import com.vsp.file.file.domain.FileAssetRepository;
+import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -98,7 +99,8 @@ class FileTemplateRepositoryIT {
                 "FILE_TEMPLATE",
                 UUID.randomUUID(),
                 UUID.randomUUID(),
-                null));
+                null,
+                Instant.now()));
     return fileTemplateRepository.save(
         new FileTemplate(
             UUID.randomUUID(),
@@ -107,6 +109,7 @@ class FileTemplateRepositoryIT {
             version,
             fileAsset.getId(),
             "mô tả test v" + version,
-            UUID.randomUUID()));
+            UUID.randomUUID(),
+            Instant.now()));
   }
 }

@@ -11,7 +11,7 @@ import com.vsp.file.shared.audit.AuditLogService;
 import com.vsp.file.shared.audit.AuditResult;
 import com.vsp.file.shared.audit.FileAuditActions;
 import io.minio.StatObjectResponse;
-import java.time.Instant;
+import java.time.Clock;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 public class FileAssetStatusFinalizer {
 
+  private final Clock clock;
   private final FileAssetRepository fileAssetRepository;
   private final MinioStorageService minioStorageService;
   private final AuditLogService auditLogService;
@@ -32,10 +33,12 @@ public class FileAssetStatusFinalizer {
   public FileAssetStatusFinalizer(
       FileAssetRepository fileAssetRepository,
       MinioStorageService minioStorageService,
-      AuditLogService auditLogService) {
+      AuditLogService auditLogService,
+      Clock clock) {
     this.fileAssetRepository = fileAssetRepository;
     this.minioStorageService = minioStorageService;
     this.auditLogService = auditLogService;
+    this.clock = clock;
   }
 
   /**
@@ -82,7 +85,7 @@ public class FileAssetStatusFinalizer {
     if (fileAsset.getStorageStatus() == StorageStatus.UPLOADING) {
       int updated =
           fileAssetRepository.casUpdateStorageStatus(
-              fileAssetId, StorageStatus.UPLOADING, StorageStatus.UPLOADED_DMZ, Instant.now());
+              fileAssetId, StorageStatus.UPLOADING, StorageStatus.UPLOADED_DMZ, clock.instant());
       if (updated != 1) {
         throw new InvalidFileAssetStateException(fileAssetId, fileAsset.getStorageStatus());
       }
@@ -96,7 +99,7 @@ public class FileAssetStatusFinalizer {
             StorageStatus.UPLOADED_DMZ,
             StorageStatus.CLEAN,
             checksumSha256,
-            Instant.now());
+            clock.instant());
     if (updated != 1) {
       throw new InvalidFileAssetStateException(fileAssetId, fileAsset.getStorageStatus());
     }

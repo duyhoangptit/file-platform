@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
+import java.time.Clock;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -14,7 +15,7 @@ class AppUserRecordPersisterTest {
 
   private final AppUserWriteRepository appUserWriteRepository = mock(AppUserWriteRepository.class);
   private final AppUserRecordPersister persister =
-      new AppUserRecordPersister(appUserWriteRepository);
+      new AppUserRecordPersister(appUserWriteRepository, Clock.systemUTC());
 
   @Test
   void should_saveAllMappedEntitiesOnce_when_persistingABatch() {

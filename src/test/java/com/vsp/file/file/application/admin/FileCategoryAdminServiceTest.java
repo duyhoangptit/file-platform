@@ -17,6 +17,7 @@ import com.vsp.file.file.domain.StaleVersionException;
 import com.vsp.file.shared.audit.AuditLogService;
 import com.vsp.file.shared.audit.AuditResourceIds;
 import com.vsp.file.shared.audit.AuditResult;
+import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -32,7 +33,8 @@ class FileCategoryAdminServiceTest {
   private final VirusScanSettingsService virusScanSettingsService =
       mock(VirusScanSettingsService.class);
   private final FileCategoryAdminService service =
-      new FileCategoryAdminService(repository, auditLogService, virusScanSettingsService);
+      new FileCategoryAdminService(
+          repository, auditLogService, virusScanSettingsService, Clock.systemUTC());
   private final UUID actor = UUID.randomUUID();
   private FileCategory category;
 

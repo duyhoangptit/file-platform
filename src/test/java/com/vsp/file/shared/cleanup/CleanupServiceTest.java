@@ -18,6 +18,7 @@ import com.vsp.file.file.domain.FileCategoryRepository;
 import com.vsp.file.file.storage.multipart.MultipartStorageService;
 import com.vsp.file.job.domain.JobRepository;
 import com.vsp.file.shared.lock.AdvisoryLockService;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -42,7 +43,8 @@ class CleanupServiceTest {
           jobRepository,
           multipartStorageService,
           advisoryLockService,
-          properties);
+          properties,
+          Clock.systemUTC());
 
   @Test
   void should_doNothing_when_lockNotAcquired() {

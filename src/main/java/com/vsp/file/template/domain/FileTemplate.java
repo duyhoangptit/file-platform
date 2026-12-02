@@ -54,8 +54,8 @@ public class FileTemplate {
       int version,
       UUID fileId,
       String description,
-      UUID createdBy) {
-    Instant now = Instant.now();
+      UUID createdBy,
+      Instant now) {
     this.id = id;
     this.category = category;
     this.templateCode = templateCode;

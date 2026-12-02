@@ -37,15 +37,17 @@ public class FileAdminController {
   private final FileAdminQueryService queryService;
   private final FileCategoryAdminService categoryAdminService;
   private final FileStatsService statsService;
-  private final Clock clock = Clock.systemUTC();
+  private final Clock clock;
 
   public FileAdminController(
       FileAdminQueryService queryService,
       FileCategoryAdminService categoryAdminService,
-      FileStatsService statsService) {
+      FileStatsService statsService,
+      Clock clock) {
     this.queryService = queryService;
     this.categoryAdminService = categoryAdminService;
     this.statsService = statsService;
+    this.clock = clock;
   }
 
   @Operation(

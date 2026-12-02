@@ -44,9 +44,9 @@ public class FilePlatformSetting {
     return Boolean.TRUE.equals(settingValue);
   }
 
-  public void update(Object newValue, UUID actorId) {
+  public void update(Object newValue, UUID actorId, Instant now) {
     this.settingValue = newValue;
     this.updatedBy = actorId;
-    this.updatedAt = Instant.now();
+    this.updatedAt = now;
   }
 }

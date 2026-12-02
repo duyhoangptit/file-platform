@@ -86,8 +86,8 @@ public class FileAsset {
       String ownerType,
       UUID ownerId,
       UUID uploadedBy,
-      Instant expiresAt) {
-    Instant now = Instant.now();
+      Instant expiresAt,
+      Instant now) {
     this.id = id;
     this.categoryCode = categoryCode;
     this.bucketName = bucketName;
@@ -118,7 +118,8 @@ public class FileAsset {
       UUID ownerId,
       UUID uploadedBy,
       UUID jobId,
-      Instant expiresAt) {
+      Instant expiresAt,
+      Instant now) {
     this(
         id,
         categoryCode,
@@ -130,17 +131,18 @@ public class FileAsset {
         ownerType,
         ownerId,
         uploadedBy,
-        expiresAt);
+        expiresAt,
+        now);
     this.jobId = jobId;
   }
 
-  public void attachMultipartUpload(String uploadId) {
+  public void attachMultipartUpload(String uploadId, Instant now) {
     this.multipartUploadId = uploadId;
-    this.updatedAt = Instant.now();
+    this.updatedAt = now;
   }
 
-  public void clearMultipartUpload() {
+  public void clearMultipartUpload(Instant now) {
     this.multipartUploadId = null;
-    this.updatedAt = Instant.now();
+    this.updatedAt = now;
   }
 }

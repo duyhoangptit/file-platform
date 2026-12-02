@@ -33,10 +33,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuditAdminController {
 
   private final AuditAdminQueryService queryService;
-  private final Clock clock = Clock.systemUTC();
+  private final Clock clock;
 
-  public AuditAdminController(AuditAdminQueryService queryService) {
+  public AuditAdminController(AuditAdminQueryService queryService, Clock clock) {
     this.queryService = queryService;
+    this.clock = clock;
   }
 
   @Operation(

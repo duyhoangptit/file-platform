@@ -14,6 +14,7 @@ import com.vsp.file.file.domain.MultipartNotEnabledException;
 import com.vsp.file.file.domain.StorageStatus;
 import com.vsp.file.file.storage.MinioStorageService;
 import com.vsp.file.file.storage.multipart.MultipartStorageService;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -29,6 +30,7 @@ public class MultipartUploadService {
   static final Duration PART_URL_EXPIRY = Duration.ofMinutes(30);
   static final int MAX_S3_PARTS = 10_000;
 
+  private final Clock clock;
   private final FileCategoryRepository fileCategoryRepository;
   private final FileAssetRepository fileAssetRepository;
   private final MinioStorageService minioStorageService;
@@ -40,12 +42,14 @@ public class MultipartUploadService {
       FileAssetRepository fileAssetRepository,
       MinioStorageService minioStorageService,
       MultipartStorageService multipartStorageService,
-      FileAssetStatusFinalizer fileAssetStatusFinalizer) {
+      FileAssetStatusFinalizer fileAssetStatusFinalizer,
+      Clock clock) {
     this.fileCategoryRepository = fileCategoryRepository;
     this.fileAssetRepository = fileAssetRepository;
     this.minioStorageService = minioStorageService;
     this.multipartStorageService = multipartStorageService;
     this.fileAssetStatusFinalizer = fileAssetStatusFinalizer;
+    this.clock = clock;
   }
 
   @Transactional
@@ -82,12 +86,13 @@ public class MultipartUploadService {
             command.ownerType(),
             command.ownerId(),
             command.uploadedBy(),
-            computeExpiresAt(category));
+            computeExpiresAt(category),
+            clock.instant());
 
     String uploadId =
         multipartStorageService.createMultipartUpload(
             category.getBucketName(), objectKey, command.mimeType());
-    fileAsset.attachMultipartUpload(uploadId);
+    fileAsset.attachMultipartUpload(uploadId, clock.instant());
     fileAssetRepository.save(fileAsset);
 
     return new MultipartUploadInitiation(fileAssetId, partSize, maxParts(category, partSize));
@@ -109,6 +114,7 @@ public class MultipartUploadService {
     }
     int max = maxParts(category, partSize);
 
+    // presigned URL expiry: real time (checked by object storage), not the business clock
     Instant expiresAt = Instant.now().plus(PART_URL_EXPIRY);
     return partNumbers.stream()
         .map(
@@ -185,11 +191,11 @@ public class MultipartUploadService {
             .map(p -> new MultipartStorageService.CompletedPartRef(p.partNumber(), p.etag()))
             .toList());
 
-    fileAssetRepository.updateSizeBytes(asset.getId(), totalSize, Instant.now());
+    fileAssetRepository.updateSizeBytes(asset.getId(), totalSize, clock.instant());
     FileAsset clean =
         fileAssetStatusFinalizer.finalizeToClean(
             asset.getId(), cmd.checksumSha256(), cmd.actorId());
-    fileAssetRepository.clearMultipartUploadId(asset.getId(), Instant.now());
+    fileAssetRepository.clearMultipartUploadId(asset.getId(), clock.instant());
     return clean;
   }
 
@@ -204,8 +210,8 @@ public class MultipartUploadService {
       multipartStorageService.abortMultipartUpload(
           asset.getBucketName(), asset.getObjectKey(), uploadId);
     }
-    fileAssetRepository.softDelete(fileAssetId, Instant.now());
-    fileAssetRepository.clearMultipartUploadId(fileAssetId, Instant.now());
+    fileAssetRepository.softDelete(fileAssetId, clock.instant());
+    fileAssetRepository.clearMultipartUploadId(fileAssetId, clock.instant());
   }
 
   private FileAsset requireOpenMultipart(UUID fileAssetId) {
@@ -226,6 +232,6 @@ public class MultipartUploadService {
 
   private Instant computeExpiresAt(FileCategory category) {
     Integer retentionDays = category.getRetentionDays();
-    return retentionDays == null ? null : Instant.now().plus(Duration.ofDays(retentionDays));
+    return retentionDays == null ? null : clock.instant().plus(Duration.ofDays(retentionDays));
   }
 }

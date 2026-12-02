@@ -22,6 +22,7 @@ import com.vsp.file.shared.lock.AdvisoryLockService;
 import com.vsp.file.template.domain.FileTemplate;
 import com.vsp.file.template.domain.FileTemplateNotFoundException;
 import com.vsp.file.template.domain.FileTemplateRepository;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.Set;
@@ -42,7 +43,8 @@ class FileTemplateServiceTest {
           fileUploadService,
           fileDownloadService,
           advisoryLockService,
-          auditLogService);
+          auditLogService,
+          Clock.systemUTC());
 
   @Test
   void should_throwAccessDeniedException_and_recordDeniedAudit_when_userIsNotAdmin() {
@@ -103,7 +105,14 @@ class FileTemplateServiceTest {
     UserContext user = new UserContext(userId, Set.of("MEMBER"));
     FileTemplate latest =
         new FileTemplate(
-            UUID.randomUUID(), "MEMBER", "MEMBER_IMPORT", 3, UUID.randomUUID(), "desc", userId);
+            UUID.randomUUID(),
+            "MEMBER",
+            "MEMBER_IMPORT",
+            3,
+            UUID.randomUUID(),
+            "desc",
+            userId,
+            Instant.now());
     when(fileTemplateRepository
             .findFirstByCategoryAndTemplateCodeAndDeletedAtIsNullOrderByVersionDesc(
                 "MEMBER", "MEMBER_IMPORT"))
@@ -130,7 +139,14 @@ class FileTemplateServiceTest {
     UserContext user = new UserContext(userId, Set.of("MEMBER"));
     FileTemplate v1 =
         new FileTemplate(
-            UUID.randomUUID(), "MEMBER", "MEMBER_IMPORT", 1, UUID.randomUUID(), "desc", userId);
+            UUID.randomUUID(),
+            "MEMBER",
+            "MEMBER_IMPORT",
+            1,
+            UUID.randomUUID(),
+            "desc",
+            userId,
+            Instant.now());
     when(fileTemplateRepository.findFirstByCategoryAndTemplateCodeAndVersionAndDeletedAtIsNull(
             "MEMBER", "MEMBER_IMPORT", 1))
         .thenReturn(Optional.of(v1));

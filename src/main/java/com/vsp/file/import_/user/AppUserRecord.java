@@ -58,8 +58,8 @@ public class AppUserRecord {
       String status,
       String role,
       String country,
-      String city) {
-    Instant now = Instant.now();
+      String city,
+      Instant now) {
     this.id = id;
     this.email = email;
     this.fullName = fullName;

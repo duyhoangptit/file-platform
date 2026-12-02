@@ -17,6 +17,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -198,7 +199,8 @@ class ImportUserProcessorIT {
             "USER",
             ownerId,
             ownerId,
-            null);
+            null,
+            Instant.now());
     fileAssetRepository.save(fileAsset);
     // Đi thẳng UPLOADING -> CLEAN bằng JDBC thuần thay vì gọi casUpdateStorageStatus() trực tiếp
     // từ test (method đó @Modifying(flushAutomatically=true), cần transaction bao quanh, không có

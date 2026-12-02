@@ -16,6 +16,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
@@ -27,6 +28,7 @@ public class FileUploadService {
 
   private static final Duration UPLOAD_URL_EXPIRY = Duration.ofMinutes(15);
 
+  private final Clock clock;
   private final FileCategoryRepository fileCategoryRepository;
   private final FileAssetRepository fileAssetRepository;
   private final MinioStorageService minioStorageService;
@@ -36,11 +38,13 @@ public class FileUploadService {
       FileCategoryRepository fileCategoryRepository,
       FileAssetRepository fileAssetRepository,
       MinioStorageService minioStorageService,
-      FileAssetStatusFinalizer fileAssetStatusFinalizer) {
+      FileAssetStatusFinalizer fileAssetStatusFinalizer,
+      Clock clock) {
     this.fileCategoryRepository = fileCategoryRepository;
     this.fileAssetRepository = fileAssetRepository;
     this.minioStorageService = minioStorageService;
     this.fileAssetStatusFinalizer = fileAssetStatusFinalizer;
+    this.clock = clock;
   }
 
   @Transactional
@@ -69,13 +73,16 @@ public class FileUploadService {
             command.ownerType(),
             command.ownerId(),
             command.uploadedBy(),
-            computeExpiresAt(category));
+            computeExpiresAt(category),
+            clock.instant());
     fileAssetRepository.save(fileAsset);
 
     String uploadUrl =
         minioStorageService.generatePresignedPutUrl(
             category.getBucketName(), objectKey, UPLOAD_URL_EXPIRY);
 
+    // presigned URL expiry is checked by object storage on real time, not the (possibly overridden)
+    // business clock
     return new FileUploadInitiation(fileAssetId, uploadUrl, Instant.now().plus(UPLOAD_URL_EXPIRY));
   }
 
@@ -123,7 +130,8 @@ public class FileUploadService {
             command.ownerId(),
             command.uploadedBy(),
             command.jobId(),
-            computeExpiresAt(category));
+            computeExpiresAt(category),
+            clock.instant());
     fileAssetRepository.save(fileAsset);
 
     minioStorageService.uploadFile(
@@ -131,7 +139,7 @@ public class FileUploadService {
 
     int toDmz =
         fileAssetRepository.casUpdateStorageStatus(
-            fileAssetId, StorageStatus.UPLOADING, StorageStatus.UPLOADED_DMZ, Instant.now());
+            fileAssetId, StorageStatus.UPLOADING, StorageStatus.UPLOADED_DMZ, clock.instant());
     if (toDmz != 1) {
       throw new InvalidFileAssetStateException(fileAssetId, StorageStatus.UPLOADING);
     }
@@ -144,7 +152,7 @@ public class FileUploadService {
             StorageStatus.UPLOADED_DMZ,
             StorageStatus.CLEAN,
             command.checksumSha256(),
-            Instant.now());
+            clock.instant());
     if (toClean != 1) {
       throw new InvalidFileAssetStateException(fileAssetId, StorageStatus.UPLOADED_DMZ);
     }
@@ -162,7 +170,7 @@ public class FileUploadService {
   // nguồn retentionDays đã dùng để set MinIO bucket lifecycle rule (MinioStorageService).
   private Instant computeExpiresAt(FileCategory category) {
     Integer retentionDays = category.getRetentionDays();
-    return retentionDays == null ? null : Instant.now().plus(Duration.ofDays(retentionDays));
+    return retentionDays == null ? null : clock.instant().plus(Duration.ofDays(retentionDays));
   }
 
   private long fileSize(Path localFile) {
